@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllPosts } from "@/lib/blog";
+import { editorialPreview, getAllPosts } from "@/lib/blog";
 
 const baseUrl = "https://lucrodacarne.com.br";
 
@@ -19,6 +19,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: route === "" || route === "/planos" ? "weekly" : "monthly",
     priority: route === "" ? 1 : route === "/planos" || route === "/calculadora" ? 0.9 : 0.5,
   }));
+
+  if (editorialPreview) return pages;
 
   const posts: MetadataRoute.Sitemap = getAllPosts().map((post) => ({
     url: `${baseUrl}/blog/${post.slug}`,

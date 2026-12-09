@@ -1,6 +1,6 @@
 # SEO e GEO do Lucro da Carne
 
-Status (09/12/2026): os 3 artigos foram **publicados** em `/blog` (fonte em `src/content/blog/*.md`). Os arquivos em `rascunhos/` ficam como histórico com as notas de revisão. O mapa de palavras-chave continua em hipótese até chegar a exportação da Semrush.
+Status (09/12/2026): o Guia do Açougueiro reúne **18 artigos publicados** em `/blog` (fonte em `src/content/blog/*.md`). Os arquivos em `rascunhos/` ficam como histórico com as notas de revisão. O mapa de palavras-chave continua em hipótese até chegar a exportação da Semrush.
 
 ## Feito no site nesta rodada (SEO técnico)
 
@@ -12,7 +12,7 @@ Status (09/12/2026): os 3 artigos foram **publicados** em `/blog` (fonte em `src
 ## Search Console (conectado em 09/12/2026)
 
 - Propriedade **prefixo de URL** `https://lucrodacarne.com.br/`, conta samuellopesrv@gmail.com, verificada pelo arquivo `public/google67b3b611fb39f052.html`. **Não apague esse arquivo**: sem ele a verificação cai.
-- Sitemap `sitemap.xml` enviado. Indexação solicitada para os 3 artigos.
+- O sitemap `sitemap.xml` já foi enviado na primeira publicação. A solicitação inicial de indexação cobriu apenas as três URLs originais; acompanhe a descoberta e a cobertura da coleção no Search Console.
 - Também ficou criada, sem verificar, uma propriedade de **domínio** `lucrodacarne.com.br`. Para verificá-la é preciso adicionar no DNS (Hostinger) um TXT em `@` com `google-site-verification=Tn0UfuJE5p2uZpkPyyz8ScUezIrzkBCA1cK1YLmG_J8`, sem apagar o TXT do SPF. Opcional: a propriedade de prefixo já cobre o site.
 
 ## Pendências técnicas para revisão

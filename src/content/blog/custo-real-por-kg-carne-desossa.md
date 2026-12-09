@@ -1,54 +1,45 @@
 ---
-title: Como calcular o custo real por kg de carne depois da desossa
-description: Fórmula, exemplo com números e os erros mais comuns para descobrir quanto custa de verdade o kg de carne que vai para o balcão depois da desossa.
-author: Samuel Lopes Santana
-authorRole: criador do Lucro da Carne
+title: Custo real por kg de carne: o preço da nota não é o do balcão
+description: Saiba o que entra na conta do quilo vendável e compare lotes com perdas, frete e preços de compra diferentes.
+category: Desossa e rendimento
+author: Redação Lucro da Carne
 published: 2026-12-09
 updated: 2026-12-09
+status: published
 ---
 
-**Pergunta:** paguei R$ 20 no kg do traseiro. Quanto custa, de verdade, o kg que eu vendo?
+Na nota, o quilo saiu por R$ 20. No balcão, custou R$ 25. A nota não está errada: você pagou por 100 kg, mas só 80 kg ficaram disponíveis para venda. Os outros 20 kg continuam fazendo parte do preço que saiu do seu caixa.
 
-**Resposta direta:** divida o valor total pago pelo peso que sobrou para vender depois da desossa e da limpeza. Se você comprou 100 kg a R$ 20/kg (R$ 2.000) e sobraram 80 kg vendáveis, o custo real é R$ 2.000 ÷ 80 kg = **R$ 25,00 por kg vendável**, e não R$ 20.
+**Custo médio por kg vendável = valor de compra atribuível ao lote ÷ peso líquido vendável.** Neste exemplo, R$ 2.000 ÷ 80 kg = R$ 25,00. Apenas o preço de compra foi incluído.
 
-## A fórmula
+## A conta começa pelo que saiu da compra, não pelo preço anunciado
 
-```
-Custo real por kg vendável = Valor total pago ÷ Peso vendável
-```
+Se a compra foi um lote por R$ 2.000 com um frete exclusivo de R$ 120 e você quer comparar o custo posto na loja, use R$ 2.120. Ponha isso por escrito: R$ 2.120 ÷ 80 = R$ 26,50/kg. Se o frete atende outras mercadorias, não jogue toda a cobrança naquele lote. Use um critério coerente, documente-o e mantenha o mesmo nas próximas comparações.
 
-- **Valor total pago:** o que está na nota (peso comprado × preço por kg, ou o total direto).
-- **Peso vendável:** a soma do que vai para o balcão: cortes, moída, e o que mais você vende. Ficam de fora osso descartado, sebo sem venda, aparas jogadas fora e a perda de peso.
+O imposto que entra no custo depende da situação da operação. Não use uma regra de blog para decidir tratamento fiscal: confira com a contabilidade. E não dobre a cobrança de embalagem ou mão de obra usando os mesmos valores no custo do lote e depois novamente no preço final.
 
-## Exemplo conferível
+## Um jeito rápido de testar a sensibilidade
 
-| Item | Valor |
-|---|---|
-| Peso comprado | 100 kg |
-| Preço pago | R$ 20,00/kg |
-| Valor total | R$ 2.000,00 |
-| Peso vendável depois da desossa | 80 kg |
-| **Custo real por kg vendável** | **R$ 2.000 ÷ 80 = R$ 25,00** |
+Mantenha a compra em R$ 2.000 e mude só o peso vendável:
 
-Confira: 80 kg × R$ 25,00 = R$ 2.000,00. O valor pago fecha.
+| Peso vendável | Custo médio de compra |
+| ---: | ---: |
+| 85 kg | R$ 23,53/kg |
+| 80 kg | R$ 25,00/kg |
+| 75 kg | R$ 26,67/kg |
 
-A diferença entre R$ 20 e R$ 25 é o efeito dos 20 kg que não viraram venda. Quem forma preço em cima dos R$ 20 começa cada kg com R$ 5 a menos de margem do que imagina.
+Entre 80 e 75 kg, o custo por quilo sobe R$ 1,67. Ninguém aumentou o preço da nota. A diferença veio do peso que dividiu o valor pago. É por isso que receber peças equivalentes de dois fornecedores e medir cada lote vale mais do que comparar só a etiqueta.
 
-## Limites deste número
+## O que o número médio não sabe
 
-1. **É o custo médio do lote, não o custo de cada corte.** Picanha e moída saem do mesmo lote e vendem por preços muito diferentes. Para o custo por corte, é preciso ratear o custo entre os cortes (um próximo conteúdo trata disso).
-2. **Não inclui despesas da loja:** funcionário, energia, embalagem, impostos e perdas no balcão.
-3. **Não desconta a venda de subprodutos.** Se você vende osso ou sebo, esse dinheiro reduz o custo efetivo. Quem quiser incluir pode contar o subproduto vendido no peso vendável, com o preço dele, como faz a calculadora completa.
-4. O resultado depende da pesagem. Pese depois da desossa e da limpeza, no padrão que você realmente vende.
+O custo médio não informa o custo individual do filé, do acém ou da apara. Serve como régua do lote. Para precificar cortes de valores diferentes, escolha um [critério de rateio](/blog/rateio-custo-por-corte-bovino) e confira se a soma dos custos distribuídos volta ao custo total. Se seu sistema mostrar outro indicador com o mesmo rótulo, descubra o que está incluído antes de comparar.
 
-## Erros comuns
+O custo médio também não é lucro. Um lote pode render bem e perder resultado por demora, preço baixo, desconto ou custos de venda. E peso disponível não é peso já vendido. Se a decisão é preço, leve o custo de cada corte para a [conta de precificação](/blog/como-calcular-preco-de-venda-da-carne).
 
-- Usar o preço da nota como custo do balcão.
-- Contar osso e sebo descartados como peso vendável.
-- Pesar o lote em dias diferentes, com perda de líquido no meio, e misturar os pesos.
+A [calculadora da Competi](https://www.competisistemas.com.br/ferramentas/calculadora-rendimento-carcaca-acougue) descreve o quilo vendável usando o valor pago e o peso processado. A tabela acima é um exemplo fictício, não uma previsão.
 
-## Faça a conta com o seu lote
+## Use a conta ao receber uma cotação nova
 
-A [calculadora do Lucro da Carne](/calculadora) faz essa conta grátis e sem cadastro: você informa peso comprado, quanto pagou e o peso vendável. **[Calcular com os dados do seu lote](/calculadora)**
+Se seu teto de custo de compra é R$ 25 por quilo vendável e o rendimento medido em peças equivalentes é 80%, o limite de referência antes de outros custos é R$ 25 × 0,80 = **R$ 20/kg comprado**. Isso permite voltar da etiqueta para a cotação. Se você ainda precisa cobrir R$ 1/kg vendável de frete atribuído sob o mesmo teto, o limite da carne passa a (R$ 25 − R$ 1) × 0,80 = R$ 19,20/kg comprado. Só use essa conta quando o rendimento for comparável. Compre com folga se o lote for novo e ainda não tiver dado de bancada.
 
-Relacionados: [Rendimento e quebra na desossa](/blog/rendimento-e-quebra-na-desossa) · [Margem ou markup?](/blog/margem-ou-markup-preco-corte)
+[Faça a conta com o seu lote](/calculadora). Tenha em mãos o valor da compra e os pesos que saíram da bancada. Se faltarem as saídas, anote a pendência antes de reajustar o balcão.
