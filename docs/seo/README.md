@@ -9,10 +9,16 @@ Status (09/12/2026): os 3 artigos foram **publicados** em `/blog` (fonte em `src
 - `/calculadora` agora é pública (demo sem login) e entrou no `robots` como permitida; antes estava bloqueada no robots e listada no sitemap ao mesmo tempo.
 - `/conta` saiu do sitemap. Áreas privadas (`/conta`, `/admin`, `/dashboard`, `/historico`, `/lote/*`, `/definir-senha`) têm `noindex, nofollow` por metadado. O robots só bloqueia `/admin`; o resto precisa ser rastreável para o noindex ser lido. A proteção real continua sendo login + RLS.
 
+## Search Console (conectado em 09/12/2026)
+
+- Propriedade **prefixo de URL** `https://lucrodacarne.com.br/`, conta samuellopesrv@gmail.com, verificada pelo arquivo `public/google67b3b611fb39f052.html`. **Não apague esse arquivo**: sem ele a verificação cai.
+- Sitemap `sitemap.xml` enviado. Indexação solicitada para os 3 artigos.
+- Também ficou criada, sem verificar, uma propriedade de **domínio** `lucrodacarne.com.br`. Para verificá-la é preciso adicionar no DNS (Hostinger) um TXT em `@` com `google-site-verification=Tn0UfuJE5p2uZpkPyyz8ScUezIrzkBCA1cK1YLmG_J8`, sem apagar o TXT do SPF. Opcional: a propriedade de prefixo já cobre o site.
+
 ## Pendências técnicas para revisão
 
 - `/calculadora` é renderizada no navegador: o HTML inicial mostra "Carregando...". O título e a descrição já vêm no HTML; para indexar o texto explicativo, mover o cabeçalho da demo para um componente de servidor.
-- Conectar o Search Console (no Supermetrics aparece como não autenticado) e enviar o sitemap.
+- Ligar o Search Console ao Supermetrics (login OAuth do dono da conta) para puxar consultas e cliques nos relatórios.
 - Imagem Open Graph própria (hoje não há `og:image`).
 
 ## Arquitetura do blog (implementada)
