@@ -19,9 +19,9 @@ import AuthModal from "@/components/AuthModal";
 import { useAuth } from "@/hooks/useAuth";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Inicio", icon: Beef },
+  { href: "/", label: "Início", icon: Beef },
   { href: "/calculadora", label: "Calculadora", icon: Calculator },
-  { href: "/historico", label: "Historico", icon: History },
+  { href: "/historico", label: "Histórico", icon: History },
   { href: "/dashboard", label: "Dashboard", icon: BarChart3 },
   { href: "/planos", label: "Planos", icon: CreditCard },
   { href: "/conta", label: "Conta", icon: User },

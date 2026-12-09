@@ -24,7 +24,8 @@
 - Criada rota `/definir-senha` para convites e reset de senha.
 - Termos de Uso e Politica de Privacidade publicados no aplicativo e vinculados no rodape global.
 - Payload de auditoria da Perfect Pay reduzido para nao persistir token do webhook nem CPF do comprador.
-- Calculadora bloqueada para visitantes e contas com periodo gratuito expirado; o modo local anonimo nao contorna mais a assinatura.
+- Calculadora completa bloqueada para visitantes e contas com periodo gratuito expirado; o modo local anonimo nao contorna mais a assinatura.
+- (dez/2026) Visitante sem conta ve uma demonstracao com calculo basico (rendimento, quebra, custo por kg vendavel) que roda so no navegador e nao salva nada no servidor. Cortes, historico, PDF e dashboard continuam exigindo conta e assinatura.
 - Cadastro com aceite expresso dos documentos, senha minima de 8 caracteres e recuperacao de senha.
 - Checkout pago liberado somente depois do login, reduzindo compras sem conta identificada.
 - Autoatendimento com exportacao de dados e exclusao segura de conta; assinaturas pagas ativas bloqueiam a exclusao.

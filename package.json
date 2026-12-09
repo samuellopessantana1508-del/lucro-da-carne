@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test tests/calculations.test.mts",
     "test:perfectpay": "node scripts/validate-perfectpay-webhook.mjs",
     "test:launch": "node scripts/validate-launch-readiness.mjs"
   },

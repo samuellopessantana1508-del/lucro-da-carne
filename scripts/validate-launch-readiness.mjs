@@ -95,6 +95,29 @@ const checks = [
       read("src/app/cancelamento-e-reembolso/page.tsx").includes("LEGAL_IDENTITY"),
   ],
   [
+    "anonymous visitors get a working demo instead of a login wall",
+    read("src/app/calculadora/page.tsx").includes("<DemoCalculator") &&
+      read("src/components/DemoCalculator.tsx").includes("calculateBasicLot"),
+  ],
+  [
+    "demo uses the shared yield formula",
+    read("src/lib/calculations.ts").includes("calculateYieldBasics(safeInput, safeCost, sellableWeightKg)"),
+  ],
+  [
+    "funnel events never carry lot numbers or personal data",
+    (() => {
+      const t = read("src/lib/tracking.ts");
+      const funnel = t.slice(t.indexOf("function oncePerSession"), t.indexOf("export function trackLead"));
+      return !/weight|peso|price|preco|cost|custo|email|name|margin/i.test(
+        funnel.replace(/\/\/.*$/gm, "").replace(/oncePerSession|calc_source|prompt_reason/g, "")
+      );
+    })(),
+  ],
+  [
+    "demo never writes to the server",
+    !/supabase|fetch\(|insertRemoteLot/.test(read("src/components/DemoCalculator.tsx")),
+  ],
+  [
     "customer-facing plans page does not expose webhook implementation",
     !read("src/app/planos/page.tsx").toLowerCase().includes("webhook"),
   ],

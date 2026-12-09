@@ -58,6 +58,37 @@ export function trackSignUp() {
   gtmPush({ event: "sign_up" });
 }
 
+// Eventos de funil da demonstração. Nunca enviam e-mail, nome, peso, preço ou
+// qualquer dado do lote: só o nome do evento e a origem (exemplo ou próprio).
+function oncePerSession(key: string): boolean {
+  try {
+    if (window.sessionStorage.getItem(key)) return false;
+    window.sessionStorage.setItem(key, "1");
+  } catch {
+    // sem sessionStorage: envia mesmo assim, a deduplicação fica por conta do GA/GTM
+  }
+  return true;
+}
+
+export function trackExampleOpened() {
+  if (typeof window === "undefined" || !oncePerSession("ldc:evt:view_example")) return;
+  gtmPush({ event: "view_example" });
+}
+
+export function trackFirstValidCalculation(source: "exemplo" | "proprio" | "conta") {
+  if (typeof window === "undefined" || !oncePerSession(`ldc:evt:first_calc:${source}`)) return;
+  gtmPush({ event: "first_valid_calculation", calc_source: source });
+}
+
+export function trackSignupPrompt(reason: "salvar" | "cortes" | "historico") {
+  gtmPush({ event: "signup_prompt", prompt_reason: reason });
+}
+
+export function trackCheckoutClick(plan: string) {
+  // Clique no botão de assinar. NÃO é compra: a compra é confirmada pela Perfect Pay (webhook).
+  gtmPush({ event: "checkout_click", plan });
+}
+
 export function trackLead() {
   fbq("track", "Lead");
   gtmPush({ event: "generate_lead" });

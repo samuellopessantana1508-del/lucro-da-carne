@@ -14,7 +14,8 @@ import AlertBox from "@/components/AlertBox";
 import AuthModal from "@/components/AuthModal";
 import Header from "@/components/Header";
 import { useAuth } from "@/hooks/useAuth";
-import { APP_PLANS, getPlanLabel, hasSubscriptionAccess } from "@/lib/plans";
+import { APP_PLANS, FREE_TRIAL_DAYS, getPlanLabel, hasSubscriptionAccess } from "@/lib/plans";
+import { trackCheckoutClick } from "@/lib/tracking";
 
 export default function PlanosPage() {
   const { configured, user, subscription } = useAuth();
@@ -37,8 +38,12 @@ export default function PlanosPage() {
               Escolha como manter sua margem sob controle.
             </h1>
             <p className="mt-2 max-w-2xl text-sm sm:text-base text-[#8A8178]">
-              Teste todos os recursos por 3 dias. Depois, continue com uso ilimitado no plano mensal
-              ou economize no plano anual.
+              Crie a conta e use tudo por {FREE_TRIAL_DAYS} dias, sem cartão. Depois, continue no plano
+              mensal ou no anual. Quer só ver como funciona?{" "}
+              <Link href="/calculadora?exemplo=1" className="font-semibold text-[#7A1E24] underline">
+                Abra o exemplo pronto
+              </Link>
+              , sem cadastro.
             </p>
           </div>
 
@@ -132,6 +137,7 @@ export default function PlanosPage() {
                       href={plan.checkoutUrl}
                       target="_blank"
                       rel="noreferrer"
+                      onClick={() => trackCheckoutClick(plan.id)}
                       className="btn-primary w-full justify-center"
                     >
                       <CreditCard className="h-4 w-4" />
@@ -146,16 +152,16 @@ export default function PlanosPage() {
                   ) : plan.id === "gratis" && trialExpired ? (
                     <button className="btn-secondary w-full justify-center opacity-70" disabled>
                       <LockKeyhole className="h-4 w-4" />
-                      Periodo encerrado
+                      Período encerrado
                     </button>
                   ) : configured && !user ? (
                     <button onClick={() => setAuthOpen(true)} className="btn-primary w-full justify-center">
                       <User className="h-4 w-4" />
-                      Criar conta gratis
+                      Criar conta grátis
                     </button>
                   ) : (
                     <Link href="/calculadora" className="btn-primary w-full justify-center">
-                      Comecar calculo
+                      Começar cálculo
                     </Link>
                   )}
                 </div>
@@ -164,24 +170,41 @@ export default function PlanosPage() {
           })}
         </div>
 
-        <section className="mt-8 grid gap-5 lg:grid-cols-2">
-          <div className="card p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-[#4A0F14]">Acesso liberado automaticamente</h2>
-            <p className="mt-2 text-sm text-[#8A8178]">
-              Entre na sua conta antes de assinar e use o mesmo e-mail no pagamento. A liberacao ocorre
-              depois da confirmacao da compra pela Perfect Pay.
-            </p>
-          </div>
-          <div className="card p-5 sm:p-6">
-            <h2 className="text-lg font-bold text-[#4A0F14]">Compra segura e suporte</h2>
-            <p className="mt-2 text-sm text-[#8A8178]">
-              O pagamento e processado no ambiente seguro da Perfect Pay. Consulte a politica de
-              cancelamento e reembolso ou fale com o suporte sempre que precisar.
-            </p>
-            <Link href="/cancelamento-e-reembolso" className="mt-3 inline-flex text-sm font-semibold text-[#7A1E24] hover:underline">
-              Ver cancelamento e reembolso
-            </Link>
-          </div>
+        <section className="mt-8 card p-5 sm:p-6" aria-labelledby="como-funciona">
+          <h2 id="como-funciona" className="text-lg font-bold text-[#4A0F14]">Como funciona a assinatura</h2>
+          <dl className="mt-4 grid gap-5 text-sm leading-6 text-[#625B55] md:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-[#1F1F1F]">Teste grátis</dt>
+              <dd>
+                {FREE_TRIAL_DAYS} dias de uso ilimitado contados a partir do cadastro. Não pedimos cartão. Ao
+                fim do teste, seus lotes continuam salvos, mas para calcular de novo é preciso assinar.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-[#1F1F1F]">Cobrança</dt>
+              <dd>
+                Mensal: R$ 49,90 por mês. Anual: R$ 149,90 por ano. Cada pagamento aprovado libera 1 mês
+                (mensal) ou 12 meses (anual) de acesso. O pagamento é feito no ambiente da Perfect Pay.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-[#1F1F1F]">Use o mesmo e-mail</dt>
+              <dd>
+                Entre na sua conta antes de assinar e use no pagamento o mesmo e-mail da conta. A liberação
+                acontece automaticamente depois que a Perfect Pay confirma a compra.
+              </dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-[#1F1F1F]">Cancelamento e suporte</dt>
+              <dd>
+                Veja prazos e regras na{" "}
+                <Link href="/cancelamento-e-reembolso" className="font-semibold text-[#7A1E24] underline">
+                  política de cancelamento e reembolso
+                </Link>
+                . Dúvidas: suporte@lucrodacarne.com.br.
+              </dd>
+            </div>
+          </dl>
         </section>
       </main>
       <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />

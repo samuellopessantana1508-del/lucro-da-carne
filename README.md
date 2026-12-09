@@ -174,6 +174,7 @@ Pontos criticos antes de publicar:
 npm run dev
 npm run lint
 npm run typecheck
+npm test
 npm run test:perfectpay
 npm run test:launch
 npm run build

@@ -1,10 +1,14 @@
 "use client";
 
-import { useState, useCallback, Suspense } from "react";
+import { useState, useCallback, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
 import AuthModal from "@/components/AuthModal";
+import DemoCalculator from "@/components/DemoCalculator";
+import DecimalInput from "@/components/DecimalInput";
+import { clearDemoDraft, loadDemoDraft } from "@/lib/demo";
+import { trackFirstValidCalculation } from "@/lib/tracking";
 import MetricCard from "@/components/MetricCard";
 import AlertBox from "@/components/AlertBox";
 import RecommendationBox from "@/components/RecommendationBox";
@@ -15,7 +19,7 @@ import { generateReport } from "@/lib/report";
 import { generatePDF } from "@/lib/report-pdf";
 import { generateId } from "@/lib/storage";
 import { useLotsStore } from "@/hooks/useLots";
-import { FREE_TRIAL_DAYS, hasSubscriptionAccess } from "@/lib/plans";
+import { hasSubscriptionAccess } from "@/lib/plans";
 import {
   LOT_TYPE_LABELS,
   CUT_CATEGORY_LABELS,
@@ -46,7 +50,6 @@ import {
   ChevronUp,
   Sparkles,
   Clock3,
-  LogIn,
 } from "lucide-react";
 
 export default function CalculadoraPage() {
@@ -57,21 +60,8 @@ export default function CalculadoraPage() {
   );
 }
 
-function numInput(value: number, onChange: (v: number) => void, placeholder?: string) {
-  return (
-    <input
-      type="text"
-      inputMode="decimal"
-      className="input-field"
-      placeholder={placeholder}
-      value={value > 0 ? String(value).replace(".", ",") : ""}
-      onChange={(e) => {
-        const raw = e.target.value.replace(",", ".");
-        const n = parseFloat(raw);
-        onChange(isNaN(n) ? 0 : n);
-      }}
-    />
-  );
+function numInput(value: number, onChange: (v: number) => void, placeholder?: string, id?: string) {
+  return <DecimalInput id={id} value={value} onChange={onChange} placeholder={placeholder} />;
 }
 
 function roundMoney(value: number): number {
@@ -119,6 +109,25 @@ function CalculadoraContent() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [costMode, setCostMode] = useState<"perkg" | "total">("perkg");
   const [authOpen, setAuthOpen] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const canUseFullCalculator = !configured || (!loading && Boolean(user) && hasSubscriptionAccess(subscription));
+
+  // Retoma os números digitados na demonstração (mesmo navegador, até 24h) depois do login.
+  useEffect(() => {
+    if (!canUseFullCalculator || startsWithExample) return;
+    const draft = loadDemoDraft();
+    if (!draft) return;
+    /* eslint-disable react-hooks/set-state-in-effect -- leitura única do localStorage após o login */
+    setInputWeight(draft.inputWeightKg);
+    setCostMode(draft.costMode);
+    setCostPerKg(draft.costMode === "perkg" ? draft.costPerKg : draft.inputWeightKg > 0 ? draft.totalCost / draft.inputWeightKg : 0);
+    setTotalCost(roundMoney(draft.totalCost));
+    if (draft.desiredMarginPercent > 0) setDesiredMargin(draft.desiredMarginPercent);
+    setName("Lote do teste rápido");
+    setDraftRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    clearDemoDraft();
+  }, [canUseFullCalculator, startsWithExample]);
 
   const loadExample = useCallback(() => {
     setName(EXAMPLE_LOT.name);
@@ -188,6 +197,7 @@ function CalculadoraContent() {
     if (inputWeight <= 0 || totalCost <= 0 || cuts.length === 0) return;
     const result = calculateLot(inputWeight, totalCost, desiredMargin, cuts);
     setCalculation(result);
+    if (result.sellableWeightKg > 0) trackFirstValidCalculation("conta");
     setStep(3);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -276,6 +286,7 @@ function CalculadoraContent() {
     setStep(1);
     setSaved(false);
     setSaveError(null);
+    setDraftRestored(false);
   }
 
   const totalCutsWeight = cuts.reduce((s, c) => s + c.weightKg, 0);
@@ -293,24 +304,12 @@ function CalculadoraContent() {
   }
 
   if (configured && !user) {
+    // Visitante sem conta: demonstração funcional com cálculo básico, sem salvar nada no servidor.
     return (
       <>
         <Header />
-        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-10 sm:px-6">
-          <section className="card w-full p-6 sm:p-8">
-            <div className="mb-5 inline-flex rounded-lg bg-[#F7F1E8] p-3 text-[#7A1E24]">
-              <LogIn className="h-6 w-6" />
-            </div>
-            <h1 className="text-2xl font-bold text-[#4A0F14]">Entre para usar a calculadora</h1>
-            <p className="mt-3 text-sm leading-6 text-[#625B55]">
-              Crie sua conta e use todos os calculos sem limite durante {FREE_TRIAL_DAYS} dias.
-              Seus lotes ficam protegidos na sua conta e disponiveis em qualquer dispositivo.
-            </p>
-            <button onClick={() => setAuthOpen(true)} className="btn-primary mt-6 w-full justify-center">
-              <LogIn className="h-4 w-4" />
-              Entrar ou criar conta
-            </button>
-          </section>
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+          <DemoCalculator startsWithExample={startsWithExample} onRequestAccount={() => setAuthOpen(true)} />
         </main>
         <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       </>
@@ -373,6 +372,18 @@ function CalculadoraContent() {
           </button>
         </div>
 
+        {draftRestored && (
+          <div className="mb-6 flex flex-col gap-2 rounded-lg border border-[#2F7D46]/30 bg-[#E8F5E9] p-4 text-sm text-[#1F4D2B] sm:flex-row sm:items-center sm:justify-between" role="status">
+            <span>
+              Trouxemos o peso e o custo do seu teste rápido. Agora lance os cortes com peso e preço de
+              venda para ver o lucro de cada um.
+            </span>
+            <button type="button" onClick={doReset} className="btn-ghost text-sm">
+              Começar do zero
+            </button>
+          </div>
+        )}
+
         {/* Step 1: Dados do lote */}
         {step === 1 && (
           <div className="card p-5 sm:p-8 animate-fade-in">
@@ -380,8 +391,52 @@ function CalculadoraContent() {
 
             <div className="grid sm:grid-cols-2 gap-5">
               <div>
-                <label className="label">Nome do lote</label>
+                <label htmlFor="calc-peso" className="label">Peso comprado (kg) *</label>
+                {numInput(inputWeight, handleInputWeightChange, "Ex: 120", "calc-peso")}
+                <p className="text-xs text-[#625B55] mt-1">Peso da peça ou do lote na nota do fornecedor.</p>
+              </div>
+              <div>
+                <label htmlFor="calc-custo" className="label">
+                  {costMode === "perkg" ? "Preço pago por kg (R$) *" : "Valor total pago (R$) *"}
+                </label>
+                {costMode === "perkg" ? (
+                  <>
+                    {numInput(costPerKg, handleCostPerKgChange, "Ex: 22,00", "calc-custo")}
+                    {totalCost > 0 && (
+                      <p className="text-xs text-[#625B55] mt-1">
+                        Custo total: {formatCurrency(totalCost)}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {numInput(totalCost, handleTotalCostChange, "Ex: 2.640,00", "calc-custo")}
+                    {costPerKg > 0 && (
+                      <p className="text-xs text-[#625B55] mt-1">
+                        Custo por kg: {formatCurrency(costPerKg)}
+                      </p>
+                    )}
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCostMode(costMode === "perkg" ? "total" : "perkg")}
+                  className="mt-1 text-xs text-[#7A1E24] underline"
+                >
+                  {costMode === "perkg" ? "Prefiro informar o valor total" : "Prefiro informar o preço por kg"}
+                </button>
+              </div>
+              <div>
+                <label htmlFor="calc-margem" className="label">Margem desejada sobre o preço de venda (%)</label>
+                {numInput(desiredMargin, setDesiredMargin, "30", "calc-margem")}
+                <p className="text-xs text-[#625B55] mt-1">
+                  Margem = quanto do preço sobra depois do custo. Usada para sugerir o preço mínimo.
+                </p>
+              </div>
+              <div>
+                <label htmlFor="calc-nome" className="label">Nome do lote (opcional)</label>
                 <input
+                  id="calc-nome"
                   type="text"
                   className="input-field"
                   placeholder="Ex: Traseiro bovino 09/07"
@@ -390,8 +445,9 @@ function CalculadoraContent() {
                 />
               </div>
               <div>
-                <label className="label">Tipo de compra</label>
+                <label htmlFor="calc-tipo" className="label">Tipo de compra</label>
                 <select
+                  id="calc-tipo"
                   className="select-field"
                   value={type}
                   onChange={(e) => setType(e.target.value as LotType)}
@@ -404,18 +460,20 @@ function CalculadoraContent() {
                 </select>
               </div>
               <div>
-                <label className="label">Fornecedor</label>
+                <label htmlFor="calc-fornecedor" className="label">Fornecedor (opcional)</label>
                 <input
+                  id="calc-fornecedor"
                   type="text"
                   className="input-field"
-                  placeholder="Nome do fornecedor"
+                  placeholder="Para comparar rendimento entre fornecedores"
                   value={supplier}
                   onChange={(e) => setSupplier(e.target.value)}
                 />
               </div>
               <div>
-                <label className="label">Data da compra</label>
+                <label htmlFor="calc-data" className="label">Data da compra</label>
                 <input
+                  id="calc-data"
                   type="date"
                   className="input-field"
                   value={date}
@@ -423,50 +481,11 @@ function CalculadoraContent() {
                 />
               </div>
               <div>
-                <label className="label">Peso de entrada (kg)</label>
-                {numInput(inputWeight, handleInputWeightChange, "Ex: 120")}
-              </div>
-              <div>
-                <label className="label flex items-center gap-2">
-                  Modo de custo
-                  <button
-                    type="button"
-                    onClick={() => setCostMode(costMode === "perkg" ? "total" : "perkg")}
-                    className="text-xs text-[#7A1E24] underline font-normal"
-                  >
-                    {costMode === "perkg" ? "Informar custo total" : "Informar custo por kg"}
-                  </button>
-                </label>
-                {costMode === "perkg" ? (
-                  <>
-                    {numInput(costPerKg, handleCostPerKgChange, "R$/kg")}
-                    {totalCost > 0 && (
-                      <p className="text-xs text-[#8A8178] mt-1">
-                        Custo total: {formatCurrency(totalCost)}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    {numInput(totalCost, handleTotalCostChange, "R$ total")}
-                    {costPerKg > 0 && (
-                      <p className="text-xs text-[#8A8178] mt-1">
-                        Custo por kg: {formatCurrency(costPerKg)}
-                      </p>
-                    )}
-                  </>
-                )}
-              </div>
-              <div>
-                <label className="label">Margem desejada (%)</label>
-                {numInput(desiredMargin, setDesiredMargin, "30")}
-              </div>
-              <div>
-                <label className="label">Observações</label>
+                <label htmlFor="calc-obs" className="label">Observações (opcional)</label>
                 <input
+                  id="calc-obs"
                   type="text"
                   className="input-field"
-                  placeholder="Opcional"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                 />
@@ -483,6 +502,11 @@ function CalculadoraContent() {
                 <ChevronDown className="w-4 h-4" />
               </button>
             </div>
+            {(inputWeight <= 0 || totalCost <= 0) && (
+              <p className="mt-3 text-right text-xs text-[#625B55]">
+                Preencha o peso comprado e quanto pagou para seguir.
+              </p>
+            )}
           </div>
         )}
 
@@ -502,6 +526,12 @@ function CalculadoraContent() {
                   </p>
                 </div>
               </div>
+
+              <p className="mb-5 rounded-lg bg-[#F7F1E8] p-3 text-xs leading-5 text-[#625B55]">
+                Lance cada corte com o peso e o preço de venda. Corte sem preço (sebo, perda, osso
+                descartado) entra como quebra e não conta como peso vendável. O custo de cada corte é
+                rateado pelo custo médio do kg vendável do lote.
+              </p>
 
               {/* Quick add suggestions */}
               <div className="mb-6">
@@ -560,35 +590,23 @@ function CalculadoraContent() {
                         </select>
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="text-xs font-semibold text-[#8A8178]">Peso (kg)</label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
+                        <label htmlFor={`peso-${cut.id}`} className="text-xs font-semibold text-[#625B55]">Peso (kg)</label>
+                        <DecimalInput
+                          id={`peso-${cut.id}`}
                           className="input-field text-sm"
                           placeholder="0,00"
-                          value={cut.weightKg > 0 ? String(cut.weightKg).replace(".", ",") : ""}
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value.replace(",", "."));
-                            updateCut(cut.id, { weightKg: isNaN(v) ? 0 : v });
-                          }}
+                          value={cut.weightKg}
+                          onChange={(v) => updateCut(cut.id, { weightKg: v })}
                         />
                       </div>
                       <div className="sm:col-span-2">
-                        <label className="text-xs font-semibold text-[#8A8178]">R$/kg</label>
-                        <input
-                          type="text"
-                          inputMode="decimal"
+                        <label htmlFor={`preco-${cut.id}`} className="text-xs font-semibold text-[#625B55]">Preço de venda (R$/kg)</label>
+                        <DecimalInput
+                          id={`preco-${cut.id}`}
                           className="input-field text-sm"
                           placeholder="0,00"
-                          value={
-                            cut.salePricePerKg > 0
-                              ? String(cut.salePricePerKg).replace(".", ",")
-                              : ""
-                          }
-                          onChange={(e) => {
-                            const v = parseFloat(e.target.value.replace(",", "."));
-                            updateCut(cut.id, { salePricePerKg: isNaN(v) ? 0 : v });
-                          }}
+                          value={cut.salePricePerKg}
+                          onChange={(v) => updateCut(cut.id, { salePricePerKg: v })}
                         />
                       </div>
                       <div className="sm:col-span-2 flex items-end gap-1">
@@ -602,6 +620,7 @@ function CalculadoraContent() {
                           onClick={() => duplicateCut(cut.id)}
                           className="p-2 text-[#8A8178] hover:text-[#7A1E24] transition-colors"
                           title="Duplicar"
+                          aria-label={`Duplicar ${cut.name || "corte"}`}
                         >
                           <Copy className="w-4 h-4" />
                         </button>
@@ -609,6 +628,7 @@ function CalculadoraContent() {
                           onClick={() => removeCut(cut.id)}
                           className="p-2 text-[#8A8178] hover:text-[#B23A3A] transition-colors"
                           title="Remover"
+                          aria-label={`Remover ${cut.name || "corte"}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -656,6 +676,11 @@ function CalculadoraContent() {
                 Calcular lote
               </button>
             </div>
+            {!canCalculate && (
+              <p className="text-right text-xs text-[#625B55]">
+                Adicione pelo menos um corte com peso para calcular.
+              </p>
+            )}
           </div>
         )}
 

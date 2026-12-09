@@ -7,7 +7,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "",
     "/planos",
     "/calculadora",
-    "/conta",
     "/termos-de-uso",
     "/politica-de-privacidade",
     "/cancelamento-e-reembolso",
@@ -17,6 +16,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: `${baseUrl}${route}`,
     lastModified: new Date(),
     changeFrequency: route === "" || route === "/planos" ? "weekly" : "monthly",
-    priority: route === "" ? 1 : route === "/planos" ? 0.9 : 0.6,
+    priority: route === "" ? 1 : route === "/planos" || route === "/calculadora" ? 0.9 : 0.5,
   }));
 }

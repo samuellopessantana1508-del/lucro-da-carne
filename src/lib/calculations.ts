@@ -1,4 +1,142 @@
-import { Cut, LotCalculation, LotStatus, CutCalculation } from "./types";
+import type { Cut, LotCalculation, LotStatus, CutCalculation } from "./types";
+
+/**
+ * Núcleo do cálculo de rendimento. É a única fórmula de rendimento, quebra e
+ * custo por kg vendável do produto: a calculadora completa (calculateLot) e a
+ * demonstração pública (calculateBasicLot) chamam esta função.
+ */
+export type YieldBasics = {
+  inputWeightKg: number;
+  totalCost: number;
+  sellableWeightKg: number;
+  lossWeightKg: number;
+  yieldPercent: number;
+  lossPercent: number;
+  originalCostPerKg: number;
+  realCostPerSellableKg: number;
+};
+
+export function calculateYieldBasics(
+  inputWeightKg: number,
+  totalCost: number,
+  sellableWeightKg: number
+): YieldBasics {
+  const safeInput = finiteNonNegative(inputWeightKg);
+  const safeCost = finiteNonNegative(totalCost);
+  const safeSellable = finiteNonNegative(sellableWeightKg);
+  const lossWeightKg = Math.max(0, safeInput - safeSellable);
+
+  return {
+    inputWeightKg: safeInput,
+    totalCost: safeCost,
+    sellableWeightKg: safeSellable,
+    lossWeightKg,
+    yieldPercent: safeInput > 0 ? (safeSellable / safeInput) * 100 : 0,
+    lossPercent: safeInput > 0 ? (lossWeightKg / safeInput) * 100 : 0,
+    originalCostPerKg: safeInput > 0 ? safeCost / safeInput : 0,
+    realCostPerSellableKg: safeSellable > 0 ? safeCost / safeSellable : 0,
+  };
+}
+
+/** Preço de venda por kg que entrega a margem desejada sobre o preço de venda. */
+export function priceForMargin(costPerKg: number, marginPercent: number): number {
+  const cost = finiteNonNegative(costPerKg);
+  const margin = Math.min(finiteNonNegative(marginPercent), 99) / 100;
+  return cost > 0 ? cost / (1 - margin) : 0;
+}
+
+/** Margem sobre o preço de venda: (preço - custo) / preço. */
+export function marginOnPrice(costPerKg: number, salePricePerKg: number): number {
+  const price = finiteNonNegative(salePricePerKg);
+  return price > 0 ? ((price - finiteNonNegative(costPerKg)) / price) * 100 : 0;
+}
+
+/** Markup sobre o custo: (preço - custo) / custo. */
+export function markupOnCost(costPerKg: number, salePricePerKg: number): number {
+  const cost = finiteNonNegative(costPerKg);
+  return cost > 0 ? ((finiteNonNegative(salePricePerKg) - cost) / cost) * 100 : 0;
+}
+
+export type BasicLotInput = {
+  inputWeightKg: number;
+  totalCost: number;
+  sellableWeightKg: number;
+  desiredMarginPercent?: number;
+  salePricePerKg?: number;
+};
+
+export type BasicLotResult = YieldBasics & {
+  valid: boolean;
+  errors: string[];
+  warnings: string[];
+  suggestedMinimumPricePerKg: number;
+  desiredMarginPercent: number;
+  salePricePerKg: number;
+  marginOnPricePercent: number;
+  markupOnCostPercent: number;
+};
+
+/** Cálculo básico de lote (sem cortes) usado na demonstração pública. */
+export function calculateBasicLot(input: BasicLotInput): BasicLotResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const desiredMarginPercent = finiteNonNegative(input.desiredMarginPercent ?? 0);
+  const salePricePerKg = finiteNonNegative(input.salePricePerKg ?? 0);
+
+  if (!(input.inputWeightKg > 0)) errors.push("Informe o peso comprado, maior que zero.");
+  if (!(input.totalCost > 0)) errors.push("Informe quanto pagou: preço por kg ou valor total.");
+  if (!(input.sellableWeightKg > 0)) {
+    errors.push("Informe o peso vendável que sobrou depois da desossa e da limpeza.");
+  } else if (input.inputWeightKg > 0 && input.sellableWeightKg > input.inputWeightKg) {
+    errors.push("O peso vendável não pode ser maior que o peso comprado.");
+  }
+  if (desiredMarginPercent >= 100) {
+    warnings.push("A margem sobre o preço de venda precisa ser menor que 100%. Usamos 99% como limite.");
+  }
+
+  const basics = calculateYieldBasics(
+    input.inputWeightKg,
+    input.totalCost,
+    errors.length === 0 ? input.sellableWeightKg : 0
+  );
+
+  if (errors.length === 0 && basics.lossPercent > 25) {
+    warnings.push("A quebra passou de 25%. Confira o fornecedor, o tipo de peça e o padrão de limpeza.");
+  }
+
+  return {
+    ...basics,
+    valid: errors.length === 0,
+    errors,
+    warnings,
+    desiredMarginPercent,
+    salePricePerKg,
+    suggestedMinimumPricePerKg:
+      errors.length === 0 ? priceForMargin(basics.realCostPerSellableKg, desiredMarginPercent) : 0,
+    marginOnPricePercent:
+      errors.length === 0 ? marginOnPrice(basics.realCostPerSellableKg, salePricePerKg) : 0,
+    markupOnCostPercent:
+      errors.length === 0 ? markupOnCost(basics.realCostPerSellableKg, salePricePerKg) : 0,
+  };
+}
+
+/** Converte texto digitado no padrão brasileiro ("1.234,56", "20,5", "R$ 20") em número. */
+export function parseDecimalBR(raw: string): number {
+  const text = raw.trim().replace(/[^\d.,-]/g, "");
+  if (!text) return NaN;
+  let normalized = text;
+  if (text.includes(",")) {
+    normalized = text.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+    normalized = text.replace(/\./g, "");
+  }
+  const n = Number(normalized);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function finiteNonNegative(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
 
 export function calculateLot(
   inputWeightKg: number,
@@ -39,20 +177,14 @@ export function calculateLot(
     warnings.push("Nenhum corte com preço de venda foi informado.");
   }
 
-  const yieldPercent = safeInput > 0 ? (sellableWeightKg / safeInput) * 100 : 0;
-  const lossPercent = safeInput > 0 ? (lossWeightKg / safeInput) * 100 : 0;
-  const originalCostPerKg = safeInput > 0 ? safeCost / safeInput : 0;
-  const realCostPerSellableKg = sellableWeightKg > 0 ? safeCost / sellableWeightKg : 0;
+  const { yieldPercent, lossPercent, originalCostPerKg, realCostPerSellableKg } =
+    calculateYieldBasics(safeInput, safeCost, sellableWeightKg);
 
   const expectedRevenue = safeCuts.reduce((sum, c) => sum + c.weightKg * c.salePricePerKg, 0);
   const grossProfit = expectedRevenue - safeCost;
   const grossMarginPercent = expectedRevenue > 0 ? (grossProfit / expectedRevenue) * 100 : 0;
 
-  const desiredMarginDecimal = Math.min(Math.max(0, desiredMarginPercent), 99) / 100;
-  const suggestedMinimumPricePerKg =
-    desiredMarginDecimal < 1 && realCostPerSellableKg > 0
-      ? realCostPerSellableKg / (1 - desiredMarginDecimal)
-      : 0;
+  const suggestedMinimumPricePerKg = priceForMargin(realCostPerSellableKg, desiredMarginPercent);
 
   if (desiredMarginPercent >= 100) {
     warnings.push("A margem desejada não pode ser 100% ou mais. Usando 99% como limite.");

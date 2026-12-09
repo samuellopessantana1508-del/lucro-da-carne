@@ -195,3 +195,18 @@ input[type="number"] {
 .legal-copy strong {
   color: #4A0F14;
 }
+
+/* Acessibilidade: foco visível em teclado e campos legíveis sem zoom automático no iPhone. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #C89B3C;
+  outline-offset: 2px;
+}
+
+.input-field,
+.select-field {
+  font-size: 16px;
+}
