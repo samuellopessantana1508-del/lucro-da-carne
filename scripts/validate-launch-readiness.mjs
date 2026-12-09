@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -116,6 +116,16 @@ const checks = [
   [
     "demo never writes to the server",
     !/supabase|fetch\(|insertRemoteLot/.test(read("src/components/DemoCalculator.tsx")),
+  ],
+  [
+    "published blog posts carry no internal review notes",
+    (() => {
+      const dir = path.join(root, "src/content/blog");
+      return existsSync(dir) && readdirSync(dir).filter((f) => f.endsWith(".md")).every((f) => {
+        const t = readFileSync(path.join(dir, f), "utf8");
+        return !/Notas para revis|RASCUNHO|PENDENTE/.test(t) && /\nauthor: \S/.test(t);
+      });
+    })(),
   ],
   [
     "customer-facing plans page does not expose webhook implementation",

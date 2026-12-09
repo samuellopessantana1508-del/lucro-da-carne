@@ -15,7 +15,10 @@ export default function SiteFooter() {
           </p>
         </div>
 
-        <nav aria-label="Links legais" className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+        <nav aria-label="Links do site" className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+          <Link href="/blog" className="font-medium text-[#4A0F14] hover:text-[#7A1E24]">
+            Blog
+          </Link>
           <Link href="/termos-de-uso" className="font-medium text-[#4A0F14] hover:text-[#7A1E24]">
             Termos de Uso
           </Link>

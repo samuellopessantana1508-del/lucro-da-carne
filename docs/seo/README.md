@@ -1,6 +1,6 @@
 # SEO e GEO do Lucro da Carne
 
-Status: **planejamento e rascunhos. Nada aqui está publicado.** A rota `/blog` não foi criada nesta rodada para não atrasar o P0; abaixo está a arquitetura proposta.
+Status (09/12/2026): os 3 artigos foram **publicados** em `/blog` (fonte em `src/content/blog/*.md`). Os arquivos em `rascunhos/` ficam como histórico com as notas de revisão. O mapa de palavras-chave continua em hipótese até chegar a exportação da Semrush.
 
 ## Feito no site nesta rodada (SEO técnico)
 
@@ -15,16 +15,17 @@ Status: **planejamento e rascunhos. Nada aqui está publicado.** A rota `/blog` 
 - Conectar o Search Console (no Supermetrics aparece como não autenticado) e enviar o sitemap.
 - Imagem Open Graph própria (hoje não há `og:image`).
 
-## Arquitetura proposta do blog
+## Arquitetura do blog (implementada)
 
 ```
 src/app/blog/page.tsx              lista de artigos (servidor, estático)
 src/app/blog/[slug]/page.tsx       artigo (servidor, generateStaticParams)
-src/content/blog/<slug>.md(x)      conteúdo, com frontmatter: titulo, descricao, autor, publicado_em, atualizado_em, status
-src/app/sitemap.ts                 incluir só artigos com status "publicado"
+src/content/blog/<slug>.md         conteúdo, frontmatter: title, description, author, authorRole, published, updated
+src/lib/blog.ts                    leitura e Markdown (marked) no build
+src/app/sitemap.ts                 inclui /blog e cada artigo
 ```
 
-- Artigo com `status: rascunho` não gera rota nem entra no sitemap.
+- Todo arquivo em `src/content/blog/` é publicado. Rascunho fica em `docs/seo/rascunhos/` até estar pronto.
 - Cada artigo tem: pergunta, resposta direta no primeiro parágrafo, fórmula, exemplo conferível, limites, fontes, CTA contextual e links internos.
 - Dados estruturados: `Article` com autor real e datas, só se correspondem ao conteúdo visível. Sem FAQ/HowTo para "ganhar destaque".
 
