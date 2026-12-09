@@ -95,27 +95,37 @@ const checks = [
       read("src/app/cancelamento-e-reembolso/page.tsx").includes("LEGAL_IDENTITY"),
   ],
   [
-    "anonymous visitors get a working demo instead of a login wall",
-    read("src/app/calculadora/page.tsx").includes("<DemoCalculator") &&
-      read("src/components/DemoCalculator.tsx").includes("calculateBasicLot"),
+    "anonymous visitors get the working quick calculator instead of a login wall",
+    read("src/app/calculadora/page.tsx").includes("<QuickCalculator") &&
+      read("src/app/page.tsx").includes("<QuickCalculator") &&
+      read("src/components/QuickCalculator.tsx").includes("calculateQuickLot"),
   ],
   [
-    "demo uses the shared yield formula",
-    read("src/lib/calculations.ts").includes("calculateYieldBasics(safeInput, safeCost, sellableWeightKg)"),
+    "quick calculator uses the shared yield formula",
+    read("src/lib/calculations.ts").includes("calculateYieldBasics(purchased.value, totalPaid, sellable.value)") &&
+      read("src/lib/calculations.ts").includes("calculateYieldBasics(safeInput, safeCost, sellableWeightKg)"),
   ],
   [
     "funnel events never carry lot numbers or personal data",
     (() => {
       const t = read("src/lib/tracking.ts");
-      const funnel = t.slice(t.indexOf("function oncePerSession"), t.indexOf("export function trackLead"));
-      return !/weight|peso|price|preco|cost|custo|email|name|margin/i.test(
-        funnel.replace(/\/\/.*$/gm, "").replace(/oncePerSession|calc_source|prompt_reason/g, "")
-      );
+      const funnel = t.slice(t.indexOf("function onceIn"), t.indexOf("export function trackLead"));
+      const code = funnel
+        .replace(/\/\/.*$/gm, "")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/onceIn|calc_source|calc_place|calc_kind|distinctLots|accountKey|second_lot/g, "");
+      return !/weight|peso|price|preco|cost|custo|email|name|margin|supplier|fornecedor/i.test(code);
     })(),
   ],
   [
-    "demo never writes to the server",
-    !/supabase|fetch\(|insertRemoteLot/.test(read("src/components/DemoCalculator.tsx")),
+    "quick calculator never talks to the server directly; saving requires an authenticated account",
+    !/supabase|fetch\(|insertRemoteLot/.test(read("src/components/QuickCalculator.tsx")) &&
+      read("src/hooks/useLots.ts").includes("requireAuthenticatedCloudUser(userId)"),
+  ],
+  [
+    "draft stays out of the URL and is cleared after saving",
+    !/router\.(push|replace)\([^)]*(purchased|sellable|price)/i.test(read("src/components/QuickCalculator.tsx")) &&
+      read("src/components/QuickCalculator.tsx").includes("clearQuickDraft();\n      setPendingSave(false);"),
   ],
   [
     "published blog posts carry no internal review notes",

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { X, KeyRound, LogIn, UserPlus } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,11 +9,28 @@ import { trackSignUp } from "@/lib/tracking";
 type AuthModalProps = {
   open: boolean;
   onClose: () => void;
+  /** Por que a conta é necessária agora (ex.: para salvar o lote). */
+  reason?: string;
+  initialMode?: "login" | "signup";
 };
 
-export default function AuthModal({ open, onClose }: AuthModalProps) {
+export default function AuthModal({ open, onClose, reason, initialMode = "login" }: AuthModalProps) {
   const { configured, signIn, signUp, resetPassword } = useAuth();
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">(initialMode);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setMode(initialMode);
+  }
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -48,7 +65,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
       }
 
       if (!termsAccepted) {
-        setMessage("Leia e aceite os Termos de Uso e a Politica de Privacidade.");
+        setMessage("Leia e aceite os Termos de Uso e a Política de Privacidade.");
         return;
       }
 
@@ -62,13 +79,15 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
       trackSignUp();
 
       if (result.needsEmailConfirmation) {
-        setMessage("Cadastro criado. Confira seu e-mail para confirmar o acesso.");
+        setMessage(
+          "Conta criada. Abra o e-mail que enviamos e toque no link de confirmação. Os números que você digitou ficam guardados neste aparelho por 24 horas."
+        );
         return;
       }
 
       onClose();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Nao foi possivel concluir o acesso.");
+      setMessage(error instanceof Error ? error.message : "Não foi possível concluir o acesso.");
     } finally {
       setBusy(false);
     }
@@ -82,14 +101,19 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
   const title = mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Redefinir senha";
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 px-4">
-      <div className="w-full max-w-md rounded-lg bg-white border border-[#E5DED3] shadow-xl">
+    <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-6 sm:items-center">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-title"
+        className="w-full max-w-md rounded-lg bg-white border border-[#E5DED3] shadow-xl"
+      >
         <div className="flex items-center justify-between border-b border-[#E5DED3] px-5 py-4">
           <div>
-            <h2 className="text-lg font-bold text-[#4A0F14]">
+            <h2 id="auth-title" className="text-lg font-bold text-[#4A0F14]">
               {title}
             </h2>
-            <p className="text-xs text-[#8A8178]">Lucro da Carne</p>
+            <p className="text-xs text-[#625B55]">Lucro da Carne</p>
           </div>
           <button
             type="button"
@@ -102,6 +126,9 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
+          {reason && mode !== "forgot" && (
+            <p className="rounded-lg bg-[#F7F1E8] p-3 text-sm leading-6 text-[#4A0F14]">{reason}</p>
+          )}
           {!configured && (
             <div className="rounded-lg border border-[#C89B3C]/30 bg-[#FFF8E1] p-3 text-sm text-[#8B6914]">
               Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` para habilitar contas.
@@ -111,8 +138,9 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
           {mode === "signup" && (
             <>
               <div>
-                <label className="label">Nome</label>
+                <label htmlFor="auth-nome" className="label">Nome</label>
                 <input
+                  id="auth-nome"
                   className="input-field"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
@@ -122,12 +150,13 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
                 />
               </div>
               <div>
-                <label className="label">Nome do negocio</label>
+                <label htmlFor="auth-negocio" className="label">Nome do açougue (opcional)</label>
                 <input
+                  id="auth-negocio"
                   className="input-field"
                   value={businessName}
                   onChange={(event) => setBusinessName(event.target.value)}
-                  placeholder="Acougue, casa de carnes..."
+                  placeholder="Açougue, casa de carnes..."
                   autoComplete="organization"
                 />
               </div>
@@ -135,8 +164,9 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
           )}
 
           <div>
-            <label className="label">E-mail</label>
+            <label htmlFor="auth-email" className="label">E-mail</label>
             <input
+              id="auth-email"
               className="input-field"
               type="email"
               value={email}
@@ -149,8 +179,11 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
 
           {mode !== "forgot" && (
             <div>
-              <label className="label">Senha</label>
+              <label htmlFor="auth-senha" className="label">
+                Senha{mode === "signup" ? " (mínimo 8 caracteres)" : ""}
+              </label>
               <input
+                id="auth-senha"
                 className="input-field"
                 type="password"
                 value={password}
@@ -179,7 +212,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
                 </Link>{" "}
                 e a{" "}
                 <Link href="/politica-de-privacidade" target="_blank" className="font-semibold text-[#7A1E24] hover:underline">
-                  Politica de Privacidade
+                  Política de Privacidade
                 </Link>
                 .
               </span>
@@ -187,7 +220,7 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
           )}
 
           {message && (
-            <div className="rounded-lg border border-[#E5DED3] bg-[#F7F1E8] p-3 text-sm text-[#4A0F14]">
+            <div role="status" className="rounded-lg border border-[#E5DED3] bg-[#F7F1E8] p-3 text-sm text-[#4A0F14]">
               {message}
             </div>
           )}
@@ -214,13 +247,13 @@ export default function AuthModal({ open, onClose }: AuthModalProps) {
                   Esqueci minha senha
                 </button>
                 <button type="button" onClick={() => changeMode("signup")} className="hover:underline">
-                  Criar uma conta
+                  Ainda não tenho conta: criar agora
                 </button>
               </>
             )}
             {mode !== "login" && (
               <button type="button" onClick={() => changeMode("login")} className="hover:underline">
-                Voltar para entrar
+                {mode === "signup" ? "Já tenho conta: entrar" : "Voltar para entrar"}
               </button>
             )}
           </div>

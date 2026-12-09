@@ -38,7 +38,8 @@ export const APP_PLANS: AppPlan[] = [
     description: "Para testar tudo com os seus lotes antes de assinar. Sem cartão.",
     features: [
       `Cálculos ilimitados por ${FREE_TRIAL_DAYS} dias`,
-      "Rendimento, quebra, custo real e lucro por corte",
+      "Salvar lotes e consultar o histórico",
+      "Corte a corte: custo e lucro por corte",
       "Relatório copiável e PDF",
       `Depois dos ${FREE_TRIAL_DAYS} dias, assine para continuar usando`,
     ],
@@ -47,7 +48,7 @@ export const APP_PLANS: AppPlan[] = [
     id: "pro",
     name: PLAN_LABELS.pro,
     price: "R$ 49,90",
-    cadence: "por mês, renovação mensal",
+    cadence: "cobrados por mês · renova todo mês até você cancelar",
     badge: "Mais indicado",
     lotLimit: "Uso ilimitado",
     description: "Acesso completo, pago mês a mês.",
@@ -65,7 +66,7 @@ export const APP_PLANS: AppPlan[] = [
     id: "business",
     name: PLAN_LABELS.business,
     price: "R$ 149,90",
-    cadence: "por ano (equivale a R$ 12,49/mês)",
+    cadence: "cobrados uma vez por ano (equivale a R$ 12,49/mês) · renova todo ano até você cancelar",
     lotLimit: "Uso ilimitado",
     description: "O mesmo acesso completo, pago uma vez por ano.",
     features: [

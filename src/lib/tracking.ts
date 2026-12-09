@@ -58,34 +58,68 @@ export function trackSignUp() {
   gtmPush({ event: "sign_up" });
 }
 
-// Eventos de funil da demonstração. Nunca enviam e-mail, nome, peso, preço ou
-// qualquer dado do lote: só o nome do evento e a origem (exemplo ou próprio).
-function oncePerSession(key: string): boolean {
+// ---------------------------------------------------------------------------
+// Eventos de intenção (funil). Nunca enviam e-mail, nome, peso, preço, fornecedor
+// ou qualquer valor do lote: só o nome do evento e um rótulo fixo.
+// Denominadores e definições: docs/FUNIL_E_METRICAS.md
+// ---------------------------------------------------------------------------
+
+function onceIn(store: "session" | "local", key: string): boolean {
   try {
-    if (window.sessionStorage.getItem(key)) return false;
-    window.sessionStorage.setItem(key, "1");
+    const s = store === "session" ? window.sessionStorage : window.localStorage;
+    if (s.getItem(key)) return false;
+    s.setItem(key, "1");
   } catch {
-    // sem sessionStorage: envia mesmo assim, a deduplicação fica por conta do GA/GTM
+    // sem armazenamento: envia, e a deduplicação fica no GA/GTM
   }
   return true;
 }
 
-export function trackExampleOpened() {
-  if (typeof window === "undefined" || !oncePerSession("ldc:evt:view_example")) return;
-  gtmPush({ event: "view_example" });
+/** Visita à calculadora (home ou /calculadora). 1 vez por sessão e por página. */
+export function trackCalculatorView(where: "home" | "calculadora") {
+  if (typeof window === "undefined" || !onceIn("session", `ldc:evt:calculator_view:${where}`)) return;
+  gtmPush({ event: "calculator_view", calc_place: where });
 }
 
-export function trackFirstValidCalculation(source: "exemplo" | "proprio" | "conta") {
-  if (typeof window === "undefined" || !oncePerSession(`ldc:evt:first_calc:${source}`)) return;
-  gtmPush({ event: "first_valid_calculation", calc_source: source });
+/** A pessoa abriu o exemplo de propósito (link "Ver exemplo" ou botão). A carga inicial da home não conta. */
+export function trackExampleOpen() {
+  if (typeof window === "undefined" || !onceIn("session", "ldc:evt:example_open")) return;
+  gtmPush({ event: "example_open" });
 }
 
-export function trackSignupPrompt(reason: "salvar" | "cortes" | "historico") {
-  gtmPush({ event: "signup_prompt", prompt_reason: reason });
+/** Conta válida com valores editados (fora do exemplo). 1 vez por sessão. Não significa lote real. */
+export function trackValidCalculation(kind: "rapida" | "cortes") {
+  if (typeof window === "undefined" || !onceIn("session", `ldc:evt:valid_calculation:${kind}`)) return;
+  gtmPush({ event: "valid_calculation", calc_kind: kind });
 }
 
+/** Clique em "Salvar este lote" (antes de qualquer login). */
+export function trackSaveClick(kind: "rapida" | "cortes") {
+  gtmPush({ event: "save_click", calc_kind: kind });
+}
+
+/**
+ * Lote real salvo (fora do modo exemplo). Recebe quantos lotes DISTINTOS a conta tem
+ * depois do salvamento para disparar second_lot_saved uma única vez por conta.
+ */
+export function trackLotSaved(kind: "rapida" | "cortes", distinctLots: number, accountKey: string) {
+  gtmPush({ event: "lot_saved", calc_kind: kind });
+  if (distinctLots >= 2 && typeof window !== "undefined" && onceIn("local", `ldc:evt:second_lot:${accountKey}`)) {
+    gtmPush({ event: "second_lot_saved" });
+  }
+}
+
+/** Página de planos vista. 1 vez por sessão. */
+export function trackPlansView() {
+  if (typeof window === "undefined" || !onceIn("session", "ldc:evt:plans_view")) return;
+  gtmPush({ event: "plans_view" });
+}
+
+/**
+ * Checkout iniciado = clique que leva para a Perfect Pay. NÃO é pagamento.
+ * Pagamento confirmado só existe no backend (webhook da Perfect Pay).
+ */
 export function trackCheckoutClick(plan: string) {
-  // Clique no botão de assinar. NÃO é compra: a compra é confirmada pela Perfect Pay (webhook).
   gtmPush({ event: "checkout_click", plan });
 }
 

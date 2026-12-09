@@ -113,9 +113,9 @@ input[type="number"] {
 }
 
 .input-field:focus {
-  outline: none;
+  outline: 3px solid #7A1E24;
+  outline-offset: 1px;
   border-color: #7A1E24;
-  box-shadow: 0 0 0 3px rgba(122, 30, 36, 0.1);
 }
 
 .input-field::placeholder {
@@ -142,9 +142,9 @@ input[type="number"] {
 }
 
 .select-field:focus {
-  outline: none;
+  outline: 3px solid #7A1E24;
+  outline-offset: 1px;
   border-color: #7A1E24;
-  box-shadow: 0 0 0 3px rgba(122, 30, 36, 0.1);
 }
 
 .legal-copy section {
@@ -202,8 +202,14 @@ button:focus-visible,
 summary:focus-visible,
 select:focus-visible,
 input:focus-visible {
-  outline: 3px solid #C89B3C;
+  outline: 3px solid #7A1E24;
   outline-offset: 2px;
+}
+
+/* No cabeçalho escuro o foco fica branco. */
+header a:focus-visible,
+header button:focus-visible {
+  outline-color: #FFFFFF;
 }
 
 .input-field,

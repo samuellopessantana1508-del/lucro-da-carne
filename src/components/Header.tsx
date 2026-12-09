@@ -16,6 +16,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import AuthModal from "@/components/AuthModal";
+import { getPlanLabel } from "@/lib/plans";
 import { useAuth } from "@/hooks/useAuth";
 
 const NAV_ITEMS = [
@@ -91,7 +92,7 @@ export default function Header() {
                         </p>
                         <p className="truncate text-xs text-[#8A8178]">{user.email}</p>
                         <p className="mt-1 text-xs font-semibold uppercase text-[#C89B3C]">
-                          Plano {subscription?.plan ?? "gratis"}
+                          Plano {getPlanLabel(subscription?.plan)}
                         </p>
                       </div>
                       <Link
@@ -109,7 +110,7 @@ export default function Header() {
                           className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-[#F7F1E8]"
                         >
                           <ShieldCheck className="w-4 h-4" />
-                          Administracao
+                          Administração
                         </Link>
                       )}
                       <button
@@ -133,13 +134,24 @@ export default function Header() {
               )}
             </div>
 
+            <div className="flex items-center gap-1 md:hidden">
+              {!user && configured && (
+                <button
+                  onClick={() => setAuthOpen(true)}
+                  className="rounded-lg px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
+                >
+                  Entrar
+                </button>
+              )}
             <button
               onClick={() => setMenuOpen(!menuOpen)}
-              className="md:hidden p-2 rounded-lg hover:bg-white/10"
-              aria-label="Abrir menu"
+              className="p-2 rounded-lg hover:bg-white/10"
+              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={menuOpen}
             >
               {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
+            </div>
           </div>
         </div>
 

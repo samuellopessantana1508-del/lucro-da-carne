@@ -120,18 +120,152 @@ export function calculateBasicLot(input: BasicLotInput): BasicLotResult {
   };
 }
 
-/** Converte texto digitado no padrão brasileiro ("1.234,56", "20,5", "R$ 20") em número. */
+/**
+ * Converte texto digitado no padrão brasileiro em número.
+ * "19,4" = 19,4 · "1.234,50" = 1234,5 · "1.200" = 1200 · "19.4" = 19,4 · "R$ 20" = 20 · "80 kg" = 80.
+ * Qualquer outra coisa (letras no meio, duas vírgulas, "1,2,3") devolve NaN.
+ */
 export function parseDecimalBR(raw: string): number {
-  const text = raw.trim().replace(/[^\d.,-]/g, "");
+  const text = raw
+    .trim()
+    .replace(/^r\$\s*/i, "")
+    .replace(/\s*(kg|r\$\/kg|\/kg)$/i, "")
+    .replace(/\s+/g, "");
   if (!text) return NaN;
-  let normalized = text;
-  if (text.includes(",")) {
-    normalized = text.replace(/\./g, "").replace(",", ".");
-  } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
-    normalized = text.replace(/\./g, "");
+  let normalized: string | null = null;
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(text)) {
+    normalized = text.replace(/\./g, "").replace(",", "."); // 1.234,50 ou 1.200
+  } else if (/^-?\d+(,\d+)?$/.test(text)) {
+    normalized = text.replace(",", "."); // 19,4
+  } else if (/^-?\d+\.\d+$/.test(text)) {
+    normalized = text; // 19.4 (ponto como decimal)
+  } else if (/^-?,\d+$/.test(text)) {
+    normalized = text.replace(",", "0."); // ,5
   }
+  if (normalized === null) return NaN;
   const n = Number(normalized);
   return Number.isFinite(n) ? n : NaN;
+}
+
+// ---------------------------------------------------------------------------
+// Conta rápida: peso comprado, preço pago por kg e peso que foi para venda.
+// Custo médio = (peso comprado × preço por kg) ÷ peso vendável, via calculateYieldBasics.
+// ---------------------------------------------------------------------------
+
+export type QuickField = "purchasedKg" | "pricePerKg" | "sellableKg";
+
+export type QuickInput = Record<QuickField, string>;
+
+export type QuickResult = {
+  /** Erros por campo, para mostrar junto do campo. */
+  errors: Partial<Record<QuickField, string>>;
+  /** true quando há custo por kg vendável válido. */
+  valid: boolean;
+  /** true quando dá para mostrar rendimento (inclui peso vendável zero). */
+  hasYield: boolean;
+  purchasedKg: number;
+  pricePerKg: number;
+  sellableKg: number;
+  totalPaid: number;
+  yieldPercent: number;
+  weightOutsideKg: number;
+  /** null quando não existe custo válido (peso vendável zero ou erro). */
+  costPerSellableKg: number | null;
+  /** Diferença entre o custo por kg vendável e o preço da nota. */
+  differenceFromInvoicePerKg: number | null;
+};
+
+function readPositive(
+  raw: string,
+  emptyMsg: string,
+  allowZero: boolean
+): { value: number; error?: string } {
+  if (raw.trim() === "") return { value: NaN, error: emptyMsg };
+  const n = parseDecimalBR(raw);
+  if (Number.isNaN(n)) return { value: NaN, error: "Use só números, com vírgula para decimais. Ex.: 19,4" };
+  if (n < 0) return { value: NaN, error: "O valor não pode ser negativo." };
+  if (n === 0 && !allowZero) return { value: NaN, error: "Precisa ser maior que zero." };
+  return { value: n };
+}
+
+export function calculateQuickLot(input: QuickInput): QuickResult {
+  const errors: QuickResult["errors"] = {};
+  const purchased = readPositive(input.purchasedKg, "Informe o peso comprado.", false);
+  const price = readPositive(input.pricePerKg, "Informe o preço pago por kg.", false);
+  const sellable = readPositive(input.sellableKg, "Informe o peso que foi para venda.", true);
+  if (purchased.error) errors.purchasedKg = purchased.error;
+  if (price.error) errors.pricePerKg = price.error;
+  if (sellable.error) errors.sellableKg = sellable.error;
+
+  if (!purchased.error && !sellable.error && sellable.value > purchased.value) {
+    errors.sellableKg = "O peso para venda não pode passar do peso comprado.";
+  }
+
+  const empty: QuickResult = {
+    errors,
+    valid: false,
+    hasYield: false,
+    purchasedKg: purchased.value,
+    pricePerKg: price.value,
+    sellableKg: sellable.value,
+    totalPaid: NaN,
+    yieldPercent: NaN,
+    weightOutsideKg: NaN,
+    costPerSellableKg: null,
+    differenceFromInvoicePerKg: null,
+  };
+  if (Object.keys(errors).length > 0) return empty;
+
+  const totalPaid = purchased.value * price.value;
+  const basics = calculateYieldBasics(purchased.value, totalPaid, sellable.value);
+  const valid = sellable.value > 0;
+  return {
+    errors,
+    valid,
+    hasYield: true,
+    purchasedKg: purchased.value,
+    pricePerKg: price.value,
+    sellableKg: sellable.value,
+    totalPaid,
+    yieldPercent: basics.yieldPercent,
+    weightOutsideKg: basics.lossWeightKg,
+    costPerSellableKg: valid ? basics.realCostPerSellableKg : null,
+    differenceFromInvoicePerKg: valid ? basics.realCostPerSellableKg - price.value : null,
+  };
+}
+
+/** Monta um lote salvável a partir da conta rápida, sem cortes e sem preço de venda. */
+export function buildQuickLot(
+  r: QuickResult,
+  opts: { name: string; date: string; id: string; desiredMarginPercent: number }
+) {
+  if (!r.valid || r.costPerSellableKg === null) throw new Error("Conta incompleta: não dá para salvar.");
+  return {
+    name: opts.name,
+    type: "outro" as const,
+    supplier: "",
+    date: opts.date,
+    inputWeightKg: r.purchasedKg,
+    costPerKg: r.pricePerKg,
+    totalCost: Math.round(r.totalPaid * 100) / 100,
+    desiredMarginPercent: opts.desiredMarginPercent,
+    notes: "Conta rápida",
+    cuts: [
+      {
+        id: opts.id,
+        name: "Peso que foi para venda",
+        category: "outro" as const,
+        weightKg: r.sellableKg,
+        salePricePerKg: 0,
+        countsAsSellable: true,
+      },
+    ],
+  };
+}
+
+/** Lote salvo pela conta rápida (sem cortes detalhados). */
+export function isQuickLot(lot: { cuts: Cut[] }): boolean {
+  return lot.cuts.length > 0 && lot.cuts.every((c) => c.countsAsSellable === true);
 }
 
 function finiteNonNegative(value: number): number {
@@ -156,9 +290,9 @@ export function calculateLot(
   }));
 
   const totalCutsWeightKg = safeCuts.reduce((sum, c) => sum + c.weightKg, 0);
-  const sellableWeightKg = safeCuts
-    .filter((c) => c.salePricePerKg > 0)
-    .reduce((sum, c) => sum + c.weightKg, 0);
+  const isSellable = (c: Cut) => c.salePricePerKg > 0 || c.countsAsSellable === true;
+  const sellableWeightKg = safeCuts.filter(isSellable).reduce((sum, c) => sum + c.weightKg, 0);
+  const hasSalePrices = safeCuts.some((c) => c.salePricePerKg > 0);
   const lossWeightKg = Math.max(0, safeInput - sellableWeightKg);
 
   if (totalCutsWeightKg > safeInput * 1.01 && safeInput > 0) {
@@ -173,7 +307,7 @@ export function calculateLot(
     );
   }
 
-  if (sellableWeightKg === 0 && safeCuts.length > 0) {
+  if (sellableWeightKg === 0 && safeCuts.length > 0 && !safeCuts.some((c) => c.countsAsSellable)) {
     warnings.push("Nenhum corte com preço de venda foi informado.");
   }
 
@@ -192,14 +326,13 @@ export function calculateLot(
 
   const cutCalculations: CutCalculation[] = safeCuts.map((cut) => {
     const revenue = cut.weightKg * cut.salePricePerKg;
-    const proportionalCost = cut.salePricePerKg > 0
-      ? cut.weightKg * realCostPerSellableKg
-      : 0;
+    const proportionalCost = isSellable(cut) ? cut.weightKg * realCostPerSellableKg : 0;
     const profit = revenue - proportionalCost;
     const marginPercent = revenue > 0 ? (profit / revenue) * 100 : 0;
 
     if (
       cut.salePricePerKg === 0 &&
+      !cut.countsAsSellable &&
       !["perda", "osso", "sebo", "retalho"].includes(cut.category)
     ) {
       warnings.push(`O corte "${cut.name}" está sem preço de venda, mas não é perda/osso/sebo.`);
@@ -242,7 +375,7 @@ export function calculateLot(
     );
   }
 
-  if (expectedRevenue < safeCost && safeCost > 0) {
+  if (hasSalePrices && expectedRevenue < safeCost && safeCost > 0) {
     recommendations.push(
       "A receita prevista é menor que o custo. Revise os preços de venda dos seus cortes."
     );
@@ -272,6 +405,7 @@ export function calculateLot(
     grossMarginPercent,
     suggestedMinimumPricePerKg,
     status,
+    hasSalePrices,
     cuts: cutCalculations,
     warnings,
     recommendations,

@@ -47,15 +47,18 @@ export default function DashboardPage() {
       calc: calculateLot(lot.inputWeightKg, lot.totalCost, lot.desiredMarginPercent, lot.cuts),
     }));
 
-    const totalRevenue = calcs.reduce((s, { calc }) => s + calc.expectedRevenue, 0);
-    const totalProfit = calcs.reduce((s, { calc }) => s + calc.grossProfit, 0);
-    const avgMargin =
-      calcs.reduce((s, { calc }) => s + calc.grossMarginPercent, 0) / calcs.length;
+    // Lotes da conta rápida não têm preço de venda: ficam fora de receita, lucro e margem.
+    const priced = calcs.filter(({ calc }) => calc.hasSalePrices);
+    const totalRevenue = priced.reduce((s, { calc }) => s + calc.expectedRevenue, 0);
+    const totalProfit = priced.reduce((s, { calc }) => s + calc.grossProfit, 0);
+    const avgMargin = priced.length
+      ? priced.reduce((s, { calc }) => s + calc.grossMarginPercent, 0) / priced.length
+      : 0;
     const avgYield = calcs.reduce((s, { calc }) => s + calc.yieldPercent, 0) / calcs.length;
     const avgLoss = calcs.reduce((s, { calc }) => s + calc.lossPercent, 0) / calcs.length;
 
     const supplierMap = new Map<string, { count: number; totalMargin: number; totalYield: number }>();
-    for (const { lot, calc } of calcs) {
+    for (const { lot, calc } of priced) {
       const s = lot.supplier || "Sem fornecedor";
       const cur = supplierMap.get(s) || { count: 0, totalMargin: 0, totalYield: 0 };
       cur.count++;
@@ -72,7 +75,7 @@ export default function DashboardPage() {
       if (avg < worstSupplier.avgMargin) worstSupplier = { name, avgMargin: avg };
     }
 
-    const chartProfit = calcs
+    const chartProfit = priced
       .slice()
       .reverse()
       .map(({ lot, calc }) => ({

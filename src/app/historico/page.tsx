@@ -6,8 +6,9 @@ import Header from "@/components/Header";
 import EmptyState from "@/components/EmptyState";
 import { useLotsStore } from "@/hooks/useLots";
 import { useAuth } from "@/hooks/useAuth";
-import { calculateLot } from "@/lib/calculations";
-import { formatCurrency, formatWeight, formatPercent, formatDateBR } from "@/lib/format";
+import { calculateLot, isQuickLot } from "@/lib/calculations";
+import AuthModal from "@/components/AuthModal";
+import { formatCurrency, formatPercent, formatDateBR } from "@/lib/format";
 import { generatePDF } from "@/lib/report-pdf";
 import { LOT_TYPE_LABELS, STATUS_CONFIG } from "@/lib/constants";
 import type { Lot, LotType, LotStatus } from "@/lib/types";
@@ -25,7 +26,8 @@ import {
 
 export default function HistoricoPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { configured, loading: authLoading, user } = useAuth();
+  const [authOpen, setAuthOpen] = useState(false);
   const { lots, loaded, loadedFor, error, loadLots, removeLot, copyLot } = useLotsStore();
   const userId = user?.id ?? null;
   const [filterSupplier, setFilterSupplier] = useState("");
@@ -55,7 +57,7 @@ export default function HistoricoPage() {
         if (filterSupplier && lot.supplier !== filterSupplier) return false;
         if (filterType && lot.type !== filterType) return false;
         if (search && !lot.name.toLowerCase().includes(search.toLowerCase())) return false;
-        if (filterStatus && calc.status !== filterStatus) return false;
+        if (filterStatus && (!calc.hasSalePrices || calc.status !== filterStatus)) return false;
         return true;
       }),
     [lotsWithCalcs, filterSupplier, filterType, search, filterStatus]
@@ -72,6 +74,36 @@ export default function HistoricoPage() {
     }
   }
 
+  if (configured && !authLoading && !user) {
+    return (
+      <>
+        <Header />
+        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-10 sm:px-6">
+          <section className="card w-full p-6 sm:p-8">
+            <h1 className="text-2xl font-bold text-[#4A0F14]">Seus lotes ficam na sua conta</h1>
+            <p className="mt-3 text-sm leading-6 text-[#2B2622]">
+              Entre para ver os lotes que você salvou, com data, custo por kg vendável e rendimento de cada um.
+              Para só fazer a conta, não precisa de cadastro.
+            </p>
+            <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+              <button onClick={() => setAuthOpen(true)} className="btn-primary h-12 justify-center">
+                Entrar
+              </button>
+              <button onClick={() => router.push("/")} className="btn-ghost h-12 justify-center">
+                Fazer uma conta sem cadastro
+              </button>
+            </div>
+          </section>
+        </main>
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          reason="Os lotes salvos ficam protegidos na sua conta. Só você vê os seus."
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <Header />
@@ -79,7 +111,9 @@ export default function HistoricoPage() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-[#4A0F14]">Histórico de lotes</h1>
-            <p className="text-sm text-[#8A8178] mt-1">{lots.length} lote(s) registrado(s)</p>
+            <p className="text-sm text-[#625B55] mt-1">
+              {lots.length === 1 ? "1 lote salvo" : `${lots.length} lotes salvos`}
+            </p>
           </div>
           <div className="flex gap-2">
             <button
@@ -91,7 +125,8 @@ export default function HistoricoPage() {
             </button>
             <button onClick={() => router.push("/calculadora")} className="btn-primary text-sm">
               <Calculator className="w-4 h-4" />
-              <span className="hidden sm:inline">Novo lote</span>
+              <span className="hidden sm:inline">Calcular novo lote</span>
+              <span className="sm:hidden">Novo</span>
             </button>
           </div>
         </div>
@@ -180,9 +215,9 @@ export default function HistoricoPage() {
           <EmptyState
             icon={History}
             title="Nenhum lote salvo"
-            description="Calcule e salve seu primeiro lote para começar a acompanhar seu histórico."
+            description="Faça a conta com a nota e as pesagens de um lote e toque em Salvar este lote. Ele aparece aqui."
             action={{
-              label: "Calcular primeiro lote",
+              label: "Calcular meu primeiro lote",
               onClick: () => router.push("/calculadora"),
             }}
           />
@@ -194,101 +229,95 @@ export default function HistoricoPage() {
           />
         ) : (
           <div className="space-y-3">
-            {filtered.map(({ lot, calc }) => (
-                <div
+            {filtered.map(({ lot, calc }) => {
+              const quick = isQuickLot(lot);
+              return (
+                <article
                   key={lot.id}
-                  className="card p-4 sm:p-5 hover:shadow-md transition-shadow animate-fade-in"
+                  className="card p-4 sm:p-5"
+                  aria-label={`${lot.name}, ${formatDateBR(lot.date)}`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-[#1F1F1F] truncate">{lot.name}</h3>
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full font-semibold flex-shrink-0"
-                          style={{
-                            backgroundColor: STATUS_CONFIG[calc.status].bg,
-                            color: STATUS_CONFIG[calc.status].color,
-                          }}
-                        >
-                          {STATUS_CONFIG[calc.status].label}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#8A8178]">
-                        {formatDateBR(lot.date)} • {LOT_TYPE_LABELS[lot.type]}
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold tabular-nums text-[#625B55]">{formatDateBR(lot.date)}</p>
+                      <h3 className="truncate font-semibold text-[#1F1F1F]">{lot.name}</h3>
+                      <p className="mt-0.5 text-xs text-[#625B55]">
+                        {quick ? "Conta rápida" : LOT_TYPE_LABELS[lot.type]}
                         {lot.supplier && ` • ${lot.supplier}`}
+                        {!quick && calc.hasSalePrices && (
+                          <>
+                            {" • "}
+                            <span style={{ color: STATUS_CONFIG[calc.status].color }} className="font-semibold">
+                              {STATUS_CONFIG[calc.status].label}
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
-                    <div className="grid grid-cols-4 sm:grid-cols-5 gap-3 text-center flex-shrink-0">
+                    <dl className="grid flex-shrink-0 grid-cols-3 gap-3 sm:gap-6">
                       <div>
-                        <p className="text-xs text-[#8A8178]">Entrada</p>
-                        <p className="text-sm font-semibold">{formatWeight(calc.inputWeightKg)}</p>
+                        <dt className="text-xs text-[#625B55]">Custo/kg vendável</dt>
+                        <dd className="text-lg font-bold tabular-nums text-[#4A0F14]">
+                          {calc.sellableWeightKg > 0 ? formatCurrency(calc.realCostPerSellableKg) : "—"}
+                        </dd>
                       </div>
                       <div>
-                        <p className="text-xs text-[#8A8178]">Rendimento</p>
-                        <p className="text-sm font-semibold">{formatPercent(calc.yieldPercent)}</p>
+                        <dt className="text-xs text-[#625B55]">Rendimento</dt>
+                        <dd className="text-lg font-semibold tabular-nums">{formatPercent(calc.yieldPercent)}</dd>
                       </div>
                       <div>
-                        <p className="text-xs text-[#8A8178]">Receita</p>
-                        <p className="text-sm font-semibold">{formatCurrency(calc.expectedRevenue)}</p>
-                      </div>
-                      <div>
-                        <p className="text-xs text-[#8A8178]">Lucro</p>
-                        <p
-                          className={`text-sm font-semibold ${
-                            calc.grossProfit >= 0 ? "text-[#2F7D46]" : "text-[#B23A3A]"
+                        <dt className="text-xs text-[#625B55]">{calc.hasSalePrices ? "Lucro bruto" : "Preço da nota"}</dt>
+                        <dd
+                          className={`text-lg font-semibold tabular-nums ${
+                            !calc.hasSalePrices ? "" : calc.grossProfit >= 0 ? "text-[#2F7D46]" : "text-[#B23A3A]"
                           }`}
                         >
-                          {formatCurrency(calc.grossProfit)}
-                        </p>
+                          {calc.hasSalePrices ? formatCurrency(calc.grossProfit) : formatCurrency(calc.originalCostPerKg)}
+                        </dd>
                       </div>
-                      <div className="hidden sm:block">
-                        <p className="text-xs text-[#8A8178]">Margem</p>
-                        <p
-                          className={`text-sm font-semibold ${
-                            calc.grossMarginPercent >= 20 ? "text-[#2F7D46]" : calc.grossMarginPercent >= 10 ? "text-[#C89B3C]" : "text-[#B23A3A]"
-                          }`}
-                        >
-                          {formatPercent(calc.grossMarginPercent)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex gap-1 flex-shrink-0">
+                    </dl>
+                    <div className="flex flex-shrink-0 gap-1">
                       <button
                         onClick={() => router.push(`/lote/${lot.id}`)}
-                        className="p-2 text-[#8A8178] hover:text-[#7A1E24] transition-colors"
+                        className="p-2.5 text-[#625B55] hover:text-[#7A1E24] transition-colors"
                         title="Ver detalhes"
-                        aria-label="Ver detalhes do lote"
+                        aria-label={`Ver detalhes de ${lot.name}`}
                       >
-                        <Eye className="w-4 h-4" />
+                        <Eye className="w-5 h-5" />
                       </button>
-                      <button
-                        onClick={() => handleDownloadPDF(lot)}
-                        className="p-2 text-[#8A8178] hover:text-[#7A1E24] transition-colors"
-                        title="Baixar PDF"
-                        aria-label="Baixar relatório em PDF"
-                      >
-                        <Download className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={() => void copyLot(lot.id)}
-                        className="p-2 text-[#8A8178] hover:text-[#7A1E24] transition-colors"
-                        title="Duplicar"
-                        aria-label="Duplicar lote"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
+                      {calc.hasSalePrices && (
+                        <button
+                          onClick={() => handleDownloadPDF(lot)}
+                          className="p-2.5 text-[#625B55] hover:text-[#7A1E24] transition-colors"
+                          title="Baixar PDF"
+                          aria-label={`Baixar PDF de ${lot.name}`}
+                        >
+                          <Download className="w-5 h-5" />
+                        </button>
+                      )}
+                      {!quick && (
+                        <button
+                          onClick={() => void copyLot(lot.id)}
+                          className="p-2.5 text-[#625B55] hover:text-[#7A1E24] transition-colors"
+                          title="Duplicar"
+                          aria-label={`Duplicar ${lot.name}`}
+                        >
+                          <Copy className="w-5 h-5" />
+                        </button>
+                      )}
                       <button
                         onClick={() => handleDelete(lot.id)}
-                        className="p-2 text-[#8A8178] hover:text-[#B23A3A] transition-colors"
+                        className="p-2.5 text-[#625B55] hover:text-[#B23A3A] transition-colors"
                         title="Excluir"
-                        aria-label="Excluir lote"
+                        aria-label={`Excluir ${lot.name}`}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="w-5 h-5" />
                       </button>
                     </div>
                   </div>
-                </div>
-              ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </main>

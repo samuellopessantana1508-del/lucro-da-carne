@@ -1,7 +1,7 @@
-// Dados e rascunho da demonstração pública da calculadora.
-// O rascunho fica só no navegador (localStorage): não vai para o servidor nem para analytics.
+// Exemplo e rascunho da conta rápida.
+// O rascunho fica só no localStorage deste navegador: não vai para o servidor, para a URL nem para analytics.
 
-/** Lote fictício usado em "Ver um exemplo pronto". */
+/** Lote fictício do exemplo. */
 export const DEMO_EXAMPLE = {
   inputWeightKg: 100,
   costPerKg: 20,
@@ -10,20 +10,21 @@ export const DEMO_EXAMPLE = {
   salePricePerKg: 35,
 } as const;
 
-export type DemoDraft = {
-  inputWeightKg: number;
-  costMode: "perkg" | "total";
-  costPerKg: number;
-  totalCost: number;
-  sellableWeightKg: number;
-  desiredMarginPercent: number;
-  salePricePerKg: number;
+/** Mesmo exemplo, como o texto que aparece nos campos. */
+export const QUICK_EXAMPLE = { purchasedKg: "100", pricePerKg: "20,00", sellableKg: "80" } as const;
+
+export type QuickDraft = {
+  purchasedKg: string;
+  pricePerKg: string;
+  sellableKg: string;
+  name: string;
+  /** A pessoa tocou em "Salvar este lote" e foi entrar ou criar conta. */
+  pendingSave: boolean;
 };
 
-const DRAFT_KEY = "lucro-da-carne:rascunho-demo:v1";
+const DRAFT_KEY = "lucro-da-carne:conta-rapida:v2";
+const LEGACY_KEYS = ["lucro-da-carne:rascunho-demo:v1"];
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000;
-
-type StoredDraft = { savedAt: number; draft: DemoDraft };
 
 function storage(): Storage | null {
   try {
@@ -33,51 +34,53 @@ function storage(): Storage | null {
   }
 }
 
-function isFiniteNumber(v: unknown): v is number {
-  return typeof v === "number" && Number.isFinite(v) && v >= 0;
-}
+const isText = (v: unknown, max = 40): v is string => typeof v === "string" && v.length <= max;
 
-export function saveDemoDraft(draft: DemoDraft, now = Date.now()): boolean {
+export function saveQuickDraft(draft: QuickDraft, now = Date.now()): boolean {
   const s = storage();
   if (!s) return false;
   try {
-    s.setItem(DRAFT_KEY, JSON.stringify({ savedAt: now, draft } satisfies StoredDraft));
+    s.setItem(DRAFT_KEY, JSON.stringify({ savedAt: now, draft }));
     return true;
   } catch {
     return false;
   }
 }
 
-export function loadDemoDraft(now = Date.now()): DemoDraft | null {
+export function loadQuickDraft(now = Date.now()): QuickDraft | null {
   const s = storage();
   if (!s) return null;
   try {
+    for (const k of LEGACY_KEYS) s.removeItem(k);
     const raw = s.getItem(DRAFT_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as StoredDraft;
+    const parsed = JSON.parse(raw) as { savedAt?: unknown; draft?: Partial<QuickDraft> };
     const d = parsed?.draft;
-    const valid =
-      isFiniteNumber(parsed?.savedAt) &&
+    const ok =
+      typeof parsed?.savedAt === "number" &&
       now - parsed.savedAt <= DRAFT_TTL_MS &&
       d &&
-      (d.costMode === "perkg" || d.costMode === "total") &&
-      [d.inputWeightKg, d.costPerKg, d.totalCost, d.sellableWeightKg, d.desiredMarginPercent, d.salePricePerKg].every(
-        isFiniteNumber
-      );
-    if (!valid) {
+      isText(d.purchasedKg) &&
+      isText(d.pricePerKg) &&
+      isText(d.sellableKg) &&
+      isText(d.name, 80) &&
+      typeof d.pendingSave === "boolean";
+    if (!ok) {
       s.removeItem(DRAFT_KEY);
       return null;
     }
-    return d;
+    return d as QuickDraft;
   } catch {
-    clearDemoDraft();
+    clearQuickDraft();
     return null;
   }
 }
 
-export function clearDemoDraft(): void {
+export function clearQuickDraft(): void {
   try {
-    storage()?.removeItem(DRAFT_KEY);
+    const s = storage();
+    s?.removeItem(DRAFT_KEY);
+    for (const k of LEGACY_KEYS) s?.removeItem(k);
   } catch {
     // sem acesso ao armazenamento: nada a limpar
   }

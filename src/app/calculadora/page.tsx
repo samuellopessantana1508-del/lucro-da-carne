@@ -1,14 +1,12 @@
 "use client";
 
-import { useState, useCallback, useEffect, Suspense } from "react";
+import { useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Header from "@/components/Header";
-import AuthModal from "@/components/AuthModal";
-import DemoCalculator from "@/components/DemoCalculator";
+import QuickCalculator from "@/components/QuickCalculator";
 import DecimalInput from "@/components/DecimalInput";
-import { clearDemoDraft, loadDemoDraft } from "@/lib/demo";
-import { trackFirstValidCalculation } from "@/lib/tracking";
+import { trackLotSaved, trackSaveClick, trackValidCalculation } from "@/lib/tracking";
 import MetricCard from "@/components/MetricCard";
 import AlertBox from "@/components/AlertBox";
 import RecommendationBox from "@/components/RecommendationBox";
@@ -108,27 +106,6 @@ function CalculadoraContent() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [costMode, setCostMode] = useState<"perkg" | "total">("perkg");
-  const [authOpen, setAuthOpen] = useState(false);
-  const [draftRestored, setDraftRestored] = useState(false);
-  const canUseFullCalculator = !configured || (!loading && Boolean(user) && hasSubscriptionAccess(subscription));
-
-  // Retoma os números digitados na demonstração (mesmo navegador, até 24h) depois do login.
-  useEffect(() => {
-    if (!canUseFullCalculator || startsWithExample) return;
-    const draft = loadDemoDraft();
-    if (!draft) return;
-    /* eslint-disable react-hooks/set-state-in-effect -- leitura única do localStorage após o login */
-    setInputWeight(draft.inputWeightKg);
-    setCostMode(draft.costMode);
-    setCostPerKg(draft.costMode === "perkg" ? draft.costPerKg : draft.inputWeightKg > 0 ? draft.totalCost / draft.inputWeightKg : 0);
-    setTotalCost(roundMoney(draft.totalCost));
-    if (draft.desiredMarginPercent > 0) setDesiredMargin(draft.desiredMarginPercent);
-    setName("Lote do teste rápido");
-    setDraftRestored(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-    clearDemoDraft();
-  }, [canUseFullCalculator, startsWithExample]);
-
   const loadExample = useCallback(() => {
     setName(EXAMPLE_LOT.name);
     setType(EXAMPLE_LOT.type);
@@ -197,7 +174,7 @@ function CalculadoraContent() {
     if (inputWeight <= 0 || totalCost <= 0 || cuts.length === 0) return;
     const result = calculateLot(inputWeight, totalCost, desiredMargin, cuts);
     setCalculation(result);
-    if (result.sellableWeightKg > 0) trackFirstValidCalculation("conta");
+    if (result.sellableWeightKg > 0) trackValidCalculation("cortes");
     setStep(3);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -207,7 +184,8 @@ function CalculadoraContent() {
     setSaveError(null);
 
     try {
-      await addLot({
+      trackSaveClick("cortes");
+      const saved = await addLot({
         name: name || `Lote ${new Date().toLocaleDateString("pt-BR")}`,
         type,
         supplier,
@@ -219,6 +197,11 @@ function CalculadoraContent() {
         notes,
         cuts,
       });
+      if (!name.includes("(Exemplo)")) {
+        const all = useLotsStore.getState().lots;
+        trackLotSaved("cortes", new Set(all.map((l) => `${l.inputWeightKg}|${l.totalCost}|${l.cuts.reduce((t, c) => t + c.weightKg, 0)}`)).size, user?.id ?? "local");
+      }
+      void saved;
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
@@ -286,7 +269,6 @@ function CalculadoraContent() {
     setStep(1);
     setSaved(false);
     setSaveError(null);
-    setDraftRestored(false);
   }
 
   const totalCutsWeight = cuts.reduce((s, c) => s + c.weightKg, 0);
@@ -303,37 +285,59 @@ function CalculadoraContent() {
     );
   }
 
+  const wantsCuts = searchParams.get("modo") === "cortes";
+  const quickIntro = (
+    <div>
+      <h1 className="text-2xl font-bold text-[#4A0F14] sm:text-3xl">
+        Quanto custa o quilo que seu açougue realmente vende?
+      </h1>
+      <p className="mt-3 text-base leading-7 text-[#2B2622]">
+        Use o peso da nota e o peso que foi para o balcão. Veja quanto custou cada quilo vendável.
+      </p>
+    </div>
+  );
+
   if (configured && !user) {
-    // Visitante sem conta: demonstração funcional com cálculo básico, sem salvar nada no servidor.
+    // Visitante sem conta: conta rápida completa, sem login e sem contato.
     return (
       <>
         <Header />
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-          <DemoCalculator startsWithExample={startsWithExample} onRequestAccount={() => setAuthOpen(true)} />
+          <QuickCalculator
+            place="calculadora"
+            start={startsWithExample ? "example" : "blank"}
+            explicitExample={startsWithExample}
+            intro={quickIntro}
+          />
         </main>
-        <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
       </>
     );
   }
 
-  if (configured && !hasSubscriptionAccess(subscription)) {
+  const hasAccess = !configured || hasSubscriptionAccess(subscription);
+
+  if (!wantsCuts || !hasAccess) {
     return (
       <>
         <Header />
-        <main className="mx-auto flex w-full max-w-xl flex-1 items-center px-4 py-10 sm:px-6">
-          <section className="card w-full p-6 sm:p-8">
-            <div className="mb-5 inline-flex rounded-lg bg-[#FFF8E1] p-3 text-[#8B6914]">
-              <Clock3 className="h-6 w-6" />
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
+          <CalcTabs active="rapida" canUseCuts={hasAccess} />
+          {!hasAccess && (
+            <div className="mb-6 rounded-lg border border-[#C89B3C]/40 bg-[#FFF8E1] p-4 text-sm leading-6 text-[#6B5210]" role="status">
+              <Clock3 className="mr-1 inline h-4 w-4" aria-hidden /> Seu teste grátis terminou. A conta rápida continua
+              grátis; para salvar lotes, ver o histórico e calcular corte a corte,{" "}
+              <Link href="/planos" className="font-semibold text-[#7A1E24] underline">
+                veja os planos
+              </Link>
+              . Seus lotes já salvos continuam guardados.
             </div>
-            <h1 className="text-2xl font-bold text-[#4A0F14]">Seu periodo gratuito terminou</h1>
-            <p className="mt-3 text-sm leading-6 text-[#625B55]">
-              Seus dados continuam salvos. Escolha o plano mensal ou anual para voltar a calcular e
-              acessar seus lotes sem limite de uso.
-            </p>
-            <Link href="/planos" className="btn-primary mt-6 w-full justify-center">
-              Ver planos
-            </Link>
-          </section>
+          )}
+          <QuickCalculator
+            place="calculadora"
+            start={startsWithExample ? "example" : "blank"}
+            explicitExample={startsWithExample}
+            intro={quickIntro}
+          />
         </main>
       </>
     );
@@ -343,6 +347,7 @@ function CalculadoraContent() {
     <>
       <Header />
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-6 sm:py-10">
+        <CalcTabs active="cortes" canUseCuts />
         {/* Steps indicator */}
         <div className="flex items-center gap-2 mb-8">
           {[
@@ -371,18 +376,6 @@ function CalculadoraContent() {
             <span className="hidden sm:inline">Carregar exemplo</span>
           </button>
         </div>
-
-        {draftRestored && (
-          <div className="mb-6 flex flex-col gap-2 rounded-lg border border-[#2F7D46]/30 bg-[#E8F5E9] p-4 text-sm text-[#1F4D2B] sm:flex-row sm:items-center sm:justify-between" role="status">
-            <span>
-              Trouxemos o peso e o custo do seu teste rápido. Agora lance os cortes com peso e preço de
-              venda para ver o lucro de cada um.
-            </span>
-            <button type="button" onClick={doReset} className="btn-ghost text-sm">
-              Começar do zero
-            </button>
-          </div>
-        )}
 
         {/* Step 1: Dados do lote */}
         {step === 1 && (
@@ -885,5 +878,33 @@ function CalculadoraContent() {
         )}
       </main>
     </>
+  );
+}
+
+function CalcTabs({ active, canUseCuts }: { active: "rapida" | "cortes"; canUseCuts: boolean }) {
+  const base = "flex-1 rounded-md px-3 py-2 text-center text-sm font-semibold sm:flex-none sm:px-5";
+  return (
+    <nav aria-label="Tipo de cálculo" className="mb-6 flex rounded-lg border border-[#E5DED3] bg-white p-1 sm:inline-flex">
+      <Link
+        href="/calculadora"
+        aria-current={active === "rapida" ? "page" : undefined}
+        className={`${base} ${active === "rapida" ? "bg-[#7A1E24] text-white" : "text-[#4A0F14] hover:bg-[#F7F1E8]"}`}
+      >
+        Conta rápida
+      </Link>
+      {canUseCuts ? (
+        <Link
+          href="/calculadora?modo=cortes"
+          aria-current={active === "cortes" ? "page" : undefined}
+          className={`${base} ${active === "cortes" ? "bg-[#7A1E24] text-white" : "text-[#4A0F14] hover:bg-[#F7F1E8]"}`}
+        >
+          Corte a corte
+        </Link>
+      ) : (
+        <span className={`${base} text-[#8A8178]`} aria-disabled="true" title="Disponível no teste e nos planos pagos">
+          Corte a corte
+        </span>
+      )}
+    </nav>
   );
 }

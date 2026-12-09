@@ -25,6 +25,12 @@ export type Cut = {
   category: CutCategory;
   weightKg: number;
   salePricePerKg: number;
+  /**
+   * Linha de "peso vendável total" de um lote salvo pela conta rápida (sem cortes).
+   * Conta como peso vendável mesmo sem preço de venda. Lotes antigos não têm este campo,
+   * então o cálculo deles não muda.
+   */
+  countsAsSellable?: boolean;
 };
 
 export type Lot = {
@@ -70,6 +76,8 @@ export type LotCalculation = {
   grossMarginPercent: number;
   suggestedMinimumPricePerKg: number;
   status: LotStatus;
+  /** false quando nenhum corte tem preço de venda (ex.: lote da conta rápida). Receita, lucro e status não se aplicam. */
+  hasSalePrices: boolean;
   cuts: CutCalculation[];
   warnings: string[];
   recommendations: string[];
