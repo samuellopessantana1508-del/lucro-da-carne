@@ -8,7 +8,7 @@ import AuthModal from "@/components/AuthModal";
 import DemoCalculator from "@/components/DemoCalculator";
 import DecimalInput from "@/components/DecimalInput";
 import { clearDemoDraft, loadDemoDraft } from "@/lib/demo";
-import { trackFirstValidCalculation } from "@/lib/tracking";
+import { trackBlogCalculator, trackFirstValidCalculation } from "@/lib/tracking";
 import MetricCard from "@/components/MetricCard";
 import AlertBox from "@/components/AlertBox";
 import RecommendationBox from "@/components/RecommendationBox";
@@ -111,6 +111,10 @@ function CalculadoraContent() {
   const [authOpen, setAuthOpen] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const canUseFullCalculator = !configured || (!loading && Boolean(user) && hasSubscriptionAccess(subscription));
+
+  useEffect(() => {
+    trackBlogCalculator("blog_calculator_view");
+  }, []);
 
   // Retoma os números digitados na demonstração (mesmo navegador, até 24h) depois do login.
   useEffect(() => {

@@ -4,7 +4,7 @@ description: Copie um modelo com entrada, pesos por corte, descarte, diferença 
 category: Desossa e rendimento
 author: Redação Lucro da Carne
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 status: published
 ---
 
@@ -41,4 +41,6 @@ Teste uma linha com peso válido e preço ausente: ela deve aparecer como pendê
 
 Se houver mais de um operador, padronize a unidade em kg. Ao receber peso em gramas, converta antes de somar: 650 g são 0,650 kg. Use formatação decimal coerente e preserve o número por trás do texto exibido.
 
-Se você já tem esses dados, [repita a conta na calculadora](/calculadora) e veja se costuma gastar mais tempo digitando ou conferindo a balança.
+## Confira o exemplo sem montar a planilha inteira
+
+Na [calculadora gratuita](/calculadora), informe **28 kg comprados, R$ 560 em Valor total e 25 kg vendáveis**. O custo é **R$ 22,40 por kg vendável**, com rendimento de aproximadamente **89,29%**. Os 3 kg sem venda da conta rápida correspondem, na planilha, a 2 kg de descarte pesado e 1 kg de diferença ainda a investigar. A ferramenta confere o custo médio; use a tabela para separar essas duas saídas e projetar a receita de cada corte.

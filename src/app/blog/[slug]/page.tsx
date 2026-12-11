@@ -95,6 +95,13 @@ export default async function BlogPostPage({ params }: Props) {
               </>
             )}
           </p>
+          <aside className="mt-6 rounded-lg border border-[#8B6914]/30 bg-[#F7F1E8] p-4 text-sm text-[#4A0F14]" aria-label="Calculadora de desossa">
+            <p>Tem um lote pesado? Use o peso comprado, o valor pago e o peso vendável para conferir o custo real por quilo.</p>
+            {/* Um link normal preserva o artigo como referência na chegada à calculadora. */}
+            <a className="mt-2 inline-block font-semibold underline" href="/calculadora">
+              Calcular com meus números, sem cadastro
+            </a>
+          </aside>
           <div className="article-copy mt-8" dangerouslySetInnerHTML={{ __html: post.html }} />
         </article>
         {related.length > 0 && (

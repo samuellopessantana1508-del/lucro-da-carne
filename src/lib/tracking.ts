@@ -80,6 +80,23 @@ export function trackFirstValidCalculation(source: "exemplo" | "proprio" | "cont
   gtmPush({ event: "first_valid_calculation", calc_source: source });
 }
 
+export function blogArticleReferrer(referrer: string, origin: string): string | null {
+  try {
+    const url = new URL(referrer);
+    if (url.origin !== origin) return null;
+    return /^\/blog\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(url.pathname)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function trackBlogCalculator(event: "blog_calculator_view" | "blog_own_calculation") {
+  if (typeof window === "undefined") return;
+  const article = blogArticleReferrer(document.referrer, window.location.origin);
+  if (!article || !oncePerSession(`ldc:evt:${event}:${article}`)) return;
+  gtmPush({ event, article_slug: article });
+}
+
 export function trackSignupPrompt(reason: "salvar" | "cortes" | "historico") {
   gtmPush({ event: "signup_prompt", prompt_reason: reason });
 }
