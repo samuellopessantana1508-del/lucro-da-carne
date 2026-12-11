@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CheckCircle,
   CreditCard,
@@ -15,11 +15,15 @@ import AuthModal from "@/components/AuthModal";
 import Header from "@/components/Header";
 import { useAuth } from "@/hooks/useAuth";
 import { APP_PLANS, FREE_TRIAL_DAYS, getPlanLabel, hasSubscriptionAccess } from "@/lib/plans";
-import { trackCheckoutClick } from "@/lib/tracking";
+import { trackCheckoutClick, trackFunnelStage } from "@/lib/tracking";
 
 export default function PlanosPage() {
   const { configured, user, subscription } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
+  useEffect(() => {
+    trackFunnelStage("view_plans");
+  }, []);
+
   const activePlan = subscription?.plan ?? "gratis";
   const hasAccess = hasSubscriptionAccess(subscription);
   const trialExpired = Boolean(user && subscription?.plan === "gratis" && !hasAccess);

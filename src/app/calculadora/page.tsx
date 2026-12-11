@@ -8,7 +8,7 @@ import AuthModal from "@/components/AuthModal";
 import DemoCalculator from "@/components/DemoCalculator";
 import DecimalInput from "@/components/DecimalInput";
 import { clearDemoDraft, loadDemoDraft } from "@/lib/demo";
-import { trackBlogCalculator, trackFirstValidCalculation } from "@/lib/tracking";
+import { trackBlogCalculator, trackFirstValidCalculation, trackFunnelStage } from "@/lib/tracking";
 import MetricCard from "@/components/MetricCard";
 import AlertBox from "@/components/AlertBox";
 import RecommendationBox from "@/components/RecommendationBox";
@@ -224,6 +224,7 @@ function CalculadoraContent() {
         cuts,
       });
       setSaved(true);
+      if (user) trackFunnelStage("lot_saved");
       setTimeout(() => setSaved(false), 3000);
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : "Nao foi possivel salvar o lote.");

@@ -97,6 +97,11 @@ export function trackBlogCalculator(event: "blog_calculator_view" | "blog_own_ca
   gtmPush({ event, article_slug: article });
 }
 
+export function trackFunnelStage(stage: "lot_saved" | "view_plans") {
+  if (typeof window === "undefined" || !oncePerSession(`ldc:evt:${stage}`)) return;
+  gtmPush({ event: stage });
+}
+
 export function trackSignupPrompt(reason: "salvar" | "cortes" | "historico") {
   gtmPush({ event: "signup_prompt", prompt_reason: reason });
 }
