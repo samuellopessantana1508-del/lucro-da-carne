@@ -4,15 +4,16 @@ import { useEffect, useId, useMemo, useState } from "react";
 import Link from "next/link";
 import { Calculator, Info, LogIn, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import { calculateBasicLot, parseDecimalBR } from "@/lib/calculations";
-import { DEMO_EXAMPLE, clearDemoDraft, loadDemoDraft, saveDemoDraft, type DemoDraft } from "@/lib/demo";
+import {
+  DEMO_EXAMPLE, clearDemoDraft, demoTotalCost, loadDemoDraft, saveDemoDraft,
+  switchDemoCostMode, type DemoCostFields, type DemoDraft,
+} from "@/lib/demo";
 import { formatCurrency, formatPercent, formatWeight } from "@/lib/format";
 import { FREE_TRIAL_DAYS } from "@/lib/plans";
 import { trackExampleOpened, trackFirstValidCalculation, trackSignupPrompt } from "@/lib/tracking";
 
-type Fields = {
+type Fields = DemoCostFields & {
   inputWeight: string;
-  costMode: "perkg" | "total";
-  cost: string;
   sellableWeight: string;
   desiredMargin: string;
   salePrice: string;
@@ -83,8 +84,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
   }, [startsWithExample]);
 
   const inputWeightKg = num(fields.inputWeight);
-  const costValue = num(fields.cost);
-  const totalCost = fields.costMode === "perkg" ? inputWeightKg * costValue : costValue;
+  const totalCost = demoTotalCost(fields, inputWeightKg);
 
   const result = useMemo(
     () =>
@@ -102,10 +102,23 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
     if (result.valid && touched) trackFirstValidCalculation(isExample ? "exemplo" : "proprio");
   }, [result.valid, touched, isExample]);
 
-  function update<K extends keyof Fields>(key: K, value: Fields[K]) {
-    setFields((f) => ({ ...f, [key]: value }));
+  function update<K extends Exclude<keyof Fields, "costMode" | "conversion">>(key: K, value: Fields[K]) {
+    setFields((f) => ({
+      ...f,
+      [key]: value,
+      conversion: key === "cost" || key === "inputWeight" ? undefined : f.conversion,
+    }));
     setTouched(true);
     setIsExample(false);
+    setDraftSaved(false);
+  }
+
+  function changeCostMode(mode: Fields["costMode"]) {
+    if (fields.costMode === mode) return;
+    setFields((f) => {
+      const { costMode, cost, conversion } = switchDemoCostMode(f, mode, num(f.inputWeight));
+      return { ...f, costMode, cost, conversion };
+    });
     setDraftSaved(false);
   }
 
@@ -117,7 +130,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
     const saved = saveDemoDraft({
       inputWeightKg,
       costMode: fields.costMode,
-      costPerKg: fields.costMode === "perkg" ? costValue : inputWeightKg > 0 ? costValue / inputWeightKg : 0,
+      costPerKg: inputWeightKg > 0 ? totalCost / inputWeightKg : 0,
       totalCost,
       sellableWeightKg: num(fields.sellableWeight),
       desiredMarginPercent: num(fields.desiredMargin),
@@ -190,7 +203,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
                   type="button"
                   role="radio"
                   aria-checked={fields.costMode === mode}
-                  onClick={() => update("costMode", mode)}
+                  onClick={() => changeCostMode(mode)}
                   className={`rounded-md px-3 py-1.5 text-sm font-semibold ${
                     fields.costMode === mode ? "bg-white text-[#7A1E24] shadow-sm" : "text-[#625B55]"
                   }`}

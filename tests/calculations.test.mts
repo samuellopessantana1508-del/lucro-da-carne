@@ -9,7 +9,7 @@ import {
   parseDecimalBR,
   priceForMargin,
 } from "../src/lib/calculations.ts";
-import { DEMO_EXAMPLE } from "../src/lib/demo.ts";
+import { DEMO_EXAMPLE, demoTotalCost, switchDemoCostMode } from "../src/lib/demo.ts";
 
 const close = (actual: number, expected: number, msg?: string) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, msg ?? `${actual} != ${expected}`);
@@ -85,4 +85,45 @@ test("vírgula decimal e separador de milhar", () => {
   assert.equal(parseDecimalBR("20.5"), 20.5);
   assert.ok(Number.isNaN(parseDecimalBR("")));
   assert.ok(Number.isNaN(parseDecimalBR("abc")));
+});
+
+test("a troca da unidade preserva R$ 2.000 no exemplo público e volta ao valor digitado", () => {
+  const initial = { costMode: "perkg", cost: "20" } as const;
+  const total = switchDemoCostMode(initial, "total", 100);
+  assert.equal(total.cost, "2000");
+  assert.equal(demoTotalCost(total, 100), 2000);
+  const result = calculateBasicLot({
+    inputWeightKg: 100,
+    totalCost: demoTotalCost(total, 100),
+    sellableWeightKg: 80,
+  });
+  assert.equal(result.realCostPerSellableKg, 25);
+  assert.deepEqual(switchDemoCostMode(total, "perkg", 100), initial);
+});
+
+test("total para preço por kg preserva o valor original mesmo com divisão não exata", () => {
+  const initial = { costMode: "total", cost: "100,01" } as const;
+  const perkg = switchDemoCostMode(initial, "perkg", 3);
+  assert.equal(perkg.cost, "33,336666666667");
+  assert.equal(demoTotalCost(perkg, 3), 100.01);
+  assert.deepEqual(switchDemoCostMode(perkg, "total", 3), initial);
+});
+
+test("a troca limpa o custo quando o peso ou valor não permite conversão", () => {
+  const perkg = { costMode: "perkg", cost: "20" } as const;
+  assert.equal(switchDemoCostMode(perkg, "total", 0).cost, "");
+  assert.equal(switchDemoCostMode({ costMode: "total", cost: "560" }, "perkg", -1).cost, "");
+  assert.equal(switchDemoCostMode({ costMode: "perkg", cost: "inválido" }, "total", 28).cost, "");
+  assert.strictEqual(switchDemoCostMode(perkg, "perkg", 0), perkg);
+});
+
+test("um lote digitado mantém R$ 560 pagos e R$ 22,40 por kg vendável", () => {
+  const total = switchDemoCostMode({ costMode: "perkg", cost: "20,00" }, "total", 28);
+  assert.equal(total.cost, "560");
+  const result = calculateBasicLot({
+    inputWeightKg: 28,
+    totalCost: demoTotalCost(total, 28),
+    sellableWeightKg: 25,
+  });
+  assert.equal(result.realCostPerSellableKg, 22.4);
 });

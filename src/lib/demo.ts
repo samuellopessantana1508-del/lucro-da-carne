@@ -1,3 +1,5 @@
+import { parseDecimalBR } from "./calculations.ts";
+
 // Dados e rascunho da demonstração pública da calculadora.
 // O rascunho fica só no navegador (localStorage): não vai para o servidor nem para analytics.
 
@@ -9,6 +11,52 @@ export const DEMO_EXAMPLE = {
   desiredMarginPercent: 30,
   salePricePerKg: 35,
 } as const;
+
+type CostMode = "perkg" | "total";
+
+export type DemoCostFields = {
+  costMode: CostMode;
+  cost: string;
+  // Keep the amount paid exact even if the converted rate has recurring decimals.
+  conversion?: { originalMode: CostMode; originalCost: string; total: number };
+};
+
+export function demoTotalCost(fields: DemoCostFields, weightKg: number): number {
+  if (fields.conversion) return fields.conversion.total;
+  const cost = parseDecimalBR(fields.cost);
+  if (!Number.isFinite(cost)) return 0;
+  return fields.costMode === "perkg" ? weightKg * cost : cost;
+}
+
+const formatConvertedCost = new Intl.NumberFormat("pt-BR", {
+  useGrouping: false,
+  maximumFractionDigits: 12,
+});
+
+export function switchDemoCostMode(
+  fields: DemoCostFields,
+  nextMode: CostMode,
+  weightKg: number,
+): DemoCostFields {
+  if (fields.costMode === nextMode) return fields;
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return { costMode: nextMode, cost: "" };
+
+  const total = demoTotalCost(fields, weightKg);
+  if (!Number.isFinite(total) || total <= 0) return { costMode: nextMode, cost: "" };
+
+  if (fields.conversion?.originalMode === nextMode) {
+    return { costMode: nextMode, cost: fields.conversion.originalCost };
+  }
+
+  const cost = formatConvertedCost.format(nextMode === "total" ? total : total / weightKg);
+  if (!(parseDecimalBR(cost) > 0)) return { costMode: nextMode, cost: "" };
+
+  return {
+    costMode: nextMode,
+    cost,
+    conversion: { originalMode: fields.costMode, originalCost: fields.cost, total },
+  };
+}
 
 export type DemoDraft = {
   inputWeightKg: number;
