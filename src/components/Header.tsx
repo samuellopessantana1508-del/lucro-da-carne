@@ -57,8 +57,9 @@ export default function Header() {
               <nav className="flex items-center gap-1">
                 {navItems.map((item) => {
                   const active = pathname === item.href;
+                  const NavLink = pathname.startsWith("/blog/") && item.href === "/calculadora" ? "a" : Link;
                   return (
-                    <Link
+                    <NavLink
                       key={item.href}
                       href={item.href}
                       className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
@@ -69,7 +70,7 @@ export default function Header() {
                     >
                       <item.icon className="w-4 h-4" />
                       {item.label}
-                    </Link>
+                    </NavLink>
                   );
                 })}
               </nav>
@@ -147,8 +148,9 @@ export default function Header() {
           <nav className="md:hidden border-t border-white/10 px-4 pb-4">
             {navItems.map((item) => {
               const active = pathname === item.href;
+              const NavLink = pathname.startsWith("/blog/") && item.href === "/calculadora" ? "a" : Link;
               return (
-                <Link
+                <NavLink
                   key={item.href}
                   href={item.href}
                   onClick={() => setMenuOpen(false)}
@@ -160,7 +162,7 @@ export default function Header() {
                 >
                   <item.icon className="w-5 h-5" />
                   {item.label}
-                </Link>
+                </NavLink>
               );
             })}
             {user ? (

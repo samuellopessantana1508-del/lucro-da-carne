@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Beef, Mail } from "lucide-react";
+import AnalyticsPreferences from "@/components/AnalyticsPreferences";
 
 export default function SiteFooter() {
   return (
@@ -41,6 +42,7 @@ export default function SiteFooter() {
             <Mail className="h-4 w-4" />
             Suporte
           </a>
+          <AnalyticsPreferences />
         </nav>
       </div>
     </footer>

@@ -97,8 +97,17 @@ export default function PoliticaDePrivacidadePage() {
         <p>
           A sessão de autenticação utiliza armazenamento técnico essencial no navegador. Contas criadas
           antes da migração para a nuvem podem possuir lotes legados no armazenamento local; a área da
-          conta oferece uma função para importá-los ao Supabase. Não utilizamos cookies de publicidade
-          comportamental no aplicativo.
+          conta oferece uma função para importá-los ao Supabase.
+        </p>
+        <p>
+          Se você permitir o Google Analytics, o site envia ao Google informações de navegação e eventos de uso,
+          como a abertura de um guia, a chegada à calculadora e a conclusão de um cálculo. A integração não envia
+          os pesos e preços do lote, o conteúdo cadastrado ou o e-mail da conta. Você pode recusar ou revogar
+          a medição do Google Analytics em “Preferências de medição”, no rodapé, sem perder acesso ao site.
+        </p>
+        <p>
+          O site também usa o Microsoft Clarity para análise de navegação e o Meta Pixel para medir ações de marketing.
+          A preferência do rodapé acima controla apenas o Google Analytics.
         </p>
         <p>
           Dados locais podem ser removidos pelo próprio usuário ao limpar os dados do navegador ou pelas

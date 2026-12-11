@@ -11,6 +11,7 @@ import {
 } from "../src/lib/calculations.ts";
 import { DEMO_EXAMPLE, demoTotalCost, switchDemoCostMode } from "../src/lib/demo.ts";
 
+import { GA4_ID, measurementPath, measurementReferrer, setGa4Preference, trackGa4Event, trackGa4Page } from "../src/lib/ga4.ts";
 import { blogArticleReferrer } from "../src/lib/tracking.ts";
 
 const close = (actual: number, expected: number, msg?: string) =>
@@ -136,4 +137,57 @@ test("atribui a visita à URL de um artigo no mesmo site, sem parâmetros", () =
   assert.equal(blogArticleReferrer(`${origin}/blog`, origin), null);
   assert.equal(blogArticleReferrer("https://exemplo.com/blog/planilha-de-desossa-para-acougue", origin), null);
   assert.equal(blogArticleReferrer("", origin), null);
+});
+
+test("analytics omite rotas de autenticação, IDs internos e parâmetros do referrer", () => {
+  const site = "https://lucrodacarne.com.br";
+  assert.equal(measurementPath("/definir-senha"), null);
+  assert.equal(measurementPath("/admin"), null);
+  assert.equal(measurementPath("/lote/123-abcd"), "/lote");
+  assert.equal(measurementReferrer(`${site}/blog/rendimento-do-acem-no-acougue?email=teste#titulo`, site),
+    `${site}/blog/rendimento-do-acem-no-acougue`);
+  assert.equal(measurementReferrer("https://www.google.com/search?q=consulta", site), "https://www.google.com/");
+});
+
+test("GA4 carrega apenas após permissão e não envia valores do lote nem UTM/referrer bruto", () => {
+  const values = new Map<string, string>();
+  const scripts: Array<{ src: string }> = [];
+  const origin = "https://lucrodacarne.com.br";
+  const win = {
+    location: { origin, pathname: "/calculadora" },
+    localStorage: { getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => values.set(key, value) },
+    dispatchEvent: () => true,
+    lucroAnalyticsLayer: [] as IArguments[],
+  };
+  const wDescriptor = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const dDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document");
+  Object.defineProperty(globalThis, "window", { configurable: true, value: win });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: {
+    referrer: `${origin}/blog/rendimento-do-acem-no-acougue?email=teste`,
+    createElement: () => ({ src: "" }),
+    head: { appendChild: (script: { src: string }) => scripts.push(script) },
+  } });
+  try {
+    trackGa4Page("/calculadora");
+    assert.equal(trackGa4Event("blog_calculator_view"), false);
+    assert.equal(scripts.length, 0);
+    setGa4Preference("yes");
+    trackGa4Page("/calculadora");
+    assert.equal(scripts.length, 1);
+    assert.match(scripts[0].src, new RegExp(GA4_ID));
+    assert.equal(trackGa4Event("blog_own_calculation", { article_slug: "rendimento-do-acem-no-acougue" }), true);
+    const events = win.lucroAnalyticsLayer.map((event) => Array.from(event)).filter(([kind]) => kind === "event");
+    assert.deepEqual(events.map((event) => event[1]), ["page_view", "blog_own_calculation"]);
+    assert.equal(events[1][2].page_referrer, `${origin}/blog/rendimento-do-acem-no-acougue`);
+    assert.deepEqual(Object.keys(events[1][2]).sort(), ["article_slug", "page_location", "page_referrer", "send_to"]);
+    setGa4Preference("no");
+    assert.equal(trackGa4Event("blog_own_calculation"), false);
+    assert.equal(scripts.length, 1);
+  } finally {
+    if (wDescriptor) Object.defineProperty(globalThis, "window", wDescriptor);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (dDescriptor) Object.defineProperty(globalThis, "document", dDescriptor);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
 });

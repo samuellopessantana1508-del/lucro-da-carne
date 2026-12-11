@@ -1,3 +1,5 @@
+import { getGa4Preference, trackGa4Event } from "./ga4.ts";
+
 declare global {
   interface Window {
     fbq: (...args: unknown[]) => void;
@@ -56,6 +58,7 @@ export function trackPurchase(plan: string, value: number, transactionId?: strin
 export function trackSignUp() {
   fbq("track", "CompleteRegistration");
   gtmPush({ event: "sign_up" });
+  trackGa4Event("sign_up", { method: "email" });
 }
 
 // Eventos de funil da demonstração. Nunca enviam e-mail, nome, peso, preço ou
@@ -73,11 +76,13 @@ function oncePerSession(key: string): boolean {
 export function trackExampleOpened() {
   if (typeof window === "undefined" || !oncePerSession("ldc:evt:view_example")) return;
   gtmPush({ event: "view_example" });
+  trackGa4Event("view_example");
 }
 
 export function trackFirstValidCalculation(source: "exemplo" | "proprio" | "conta") {
   if (typeof window === "undefined" || !oncePerSession(`ldc:evt:first_calc:${source}`)) return;
   gtmPush({ event: "first_valid_calculation", calc_source: source });
+  if (source !== "proprio") trackGa4Event("first_valid_calculation", { calc_source: source });
 }
 
 export function blogArticleReferrer(referrer: string, origin: string): string | null {
@@ -93,22 +98,28 @@ export function blogArticleReferrer(referrer: string, origin: string): string | 
 export function trackBlogCalculator(event: "blog_calculator_view" | "blog_own_calculation") {
   if (typeof window === "undefined") return;
   const article = blogArticleReferrer(document.referrer, window.location.origin);
-  if (!article || !oncePerSession(`ldc:evt:${event}:${article}`)) return;
-  gtmPush({ event, article_slug: article });
+  if (!article) return;
+  if (oncePerSession(`ldc:evt:${event}:${article}`)) gtmPush({ event, article_slug: article });
+  if (getGa4Preference() === "yes" && oncePerSession(`ldc:ga4:${event}:${article}`)) {
+    trackGa4Event(event, { article_slug: article });
+  }
 }
 
 export function trackFunnelStage(stage: "lot_saved" | "view_plans") {
   if (typeof window === "undefined" || !oncePerSession(`ldc:evt:${stage}`)) return;
   gtmPush({ event: stage });
+  trackGa4Event(stage);
 }
 
 export function trackSignupPrompt(reason: "salvar" | "cortes" | "historico") {
   gtmPush({ event: "signup_prompt", prompt_reason: reason });
+  trackGa4Event("signup_prompt", { prompt_reason: reason });
 }
 
 export function trackCheckoutClick(plan: string) {
   // Clique no botão de assinar. NÃO é compra: a compra é confirmada pela Perfect Pay (webhook).
   gtmPush({ event: "checkout_click", plan });
+  if (plan === "pro" || plan === "business") trackGa4Event("checkout_click", { plan });
 }
 
 export function trackLead() {

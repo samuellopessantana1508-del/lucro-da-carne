@@ -29,11 +29,13 @@ Evite contar page_view duas vezes. Use a tag do Google para a visualização ini
 
 Não encaminhe como receita o purchase legado disparado pela página da conta: ele usa valor de tabela, depende de retorno recente à página e usa identificador de assinatura. Para o GA4, só habilite receita após teste autorizado com cobrança aprovada pelo provedor e deduplicação por identificador único da cobrança. Não marque checkout_click como venda.
 
-## Ativação no Google Tag Manager
+## Fluxo Web dedicado
 
-1. No contêiner do site, confirme qual fluxo Web do GA4 pertence a lucrodacarne.com.br e seu ID de medição. Não reutilize uma propriedade de outro negócio.
-2. Use uma tag do Google para o fluxo confirmado. Crie os gatilhos de evento personalizado das etapas verificadas na tabela e passe article_slug como parâmetro. Se precisar segmentar por artigo nos relatórios, cadastre também uma dimensão personalizada com escopo de evento.
-3. No modo de prévia do Tag Manager e no DebugView do GA4, teste artigo → calculadora → três dados fictícios. O teste de exemplo não deve contar como cálculo com dados próprios. Verifique destino, consentimento e ausência de duplicação antes de publicar o contêiner.
-4. No Search Console, filtre as páginas do blog e acompanhe impressões e cliques. Para verificar uma página nova, use a Inspeção de URL; cadastro do sitemap e um teste com a URL publicada não confirmam indexação.
+A propriedade **Lucro da Carne** na conta da IDX usa o fluxo Web para https://lucrodacarne.com.br (ID de medição G-YV09EJ3Y02). O site carrega a tag direta somente para quem permite GA4 em Preferências de medição. O contêiner do Clarity fica separado. Não duplique este ID no GTM. A medição otimizada foi desativada para a configuração inicial; mantenha as visualizações de página manuais e confira no DebugView antes de alterar esse comportamento.
+
+- Em DebugView e Tempo real, teste artigo → calculadora por link e pelo menu → três dados fictícios. A edição de um exemplo sem digitar os três campos não deve emitir blog_own_calculation. O rótulo proprio do evento legado não é encaminhado ao GA4.
+- Confira que as rotas de administração e redefinição de senha não são medidas, que não passam parâmetros de URL e que a tag não carrega sem autorização.
+- Cadastre article_slug como dimensão personalizada com escopo de evento se precisar segmentar por artigo nos relatórios.
+- No Search Console, filtre as páginas do blog e acompanhe impressões e cliques. Para verificar uma página nova, use a Inspeção de URL; sitemap e teste ao vivo não confirmam indexação.
 
 Se o Clarity já estiver funcionando e o acesso ao projeto estiver disponível, use um funil ordenado de artigo do blog para /calculadora como leitura complementar. Ele mede a passagem, não o cálculo com os próprios dados.
