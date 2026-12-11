@@ -4,7 +4,7 @@ description: Saiba o que entra na conta do quilo vendável e compare lotes com p
 category: Desossa e rendimento
 author: Redação Lucro da Carne
 published: 2026-12-09
-updated: 2026-12-09
+updated: 2026-12-11
 status: published
 ---
 
@@ -42,4 +42,8 @@ A [calculadora da Competi](https://www.competisistemas.com.br/ferramentas/calcul
 
 Se seu teto de custo de compra é R$ 25 por quilo vendável e o rendimento medido em peças equivalentes é 80%, o limite de referência antes de outros custos é R$ 25 × 0,80 = **R$ 20/kg comprado**. Isso permite voltar da etiqueta para a cotação. Se você ainda precisa cobrir R$ 1/kg vendável de frete atribuído sob o mesmo teto, o limite da carne passa a (R$ 25 − R$ 1) × 0,80 = R$ 19,20/kg comprado. Só use essa conta quando o rendimento for comparável. Compre com folga se o lote for novo e ainda não tiver dado de bancada.
 
-[Faça a conta com o seu lote](/calculadora). Tenha em mãos o valor da compra e os pesos que saíram da bancada. Se faltarem as saídas, anote a pendência antes de reajustar o balcão.
+## Confira o mesmo lote nas duas unidades
+
+Na [calculadora gratuita](/calculadora), informe 100 kg comprados e 80 kg vendáveis. Em **Por kg**, informe R$ 20; em **Valor total**, o mesmo lote equivale a R$ 2.000. Nos dois casos, o custo de compra por kg vendável é **R$ 25,00**. Se incluir o frete exclusivo de R$ 120 do exemplo, informe R$ 2.120 no total e confira os **R$ 26,50/kg**.
+
+Para preparar a próxima cotação a partir do que precisa sobrar na venda, faça também o [cálculo do teto de compra](/blog/preco-maximo-compra-de-carne-para-acougue).

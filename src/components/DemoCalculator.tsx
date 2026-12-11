@@ -10,7 +10,7 @@ import {
 } from "@/lib/demo";
 import { formatCurrency, formatPercent, formatWeight } from "@/lib/format";
 import { FREE_TRIAL_DAYS } from "@/lib/plans";
-import { trackExampleOpened, trackFirstValidCalculation, trackSignupPrompt } from "@/lib/tracking";
+import { trackBlogCalculator, trackExampleOpened, trackFirstValidCalculation, trackSignupPrompt } from "@/lib/tracking";
 
 type Fields = DemoCostFields & {
   inputWeight: string;
@@ -55,6 +55,12 @@ function num(text: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+const requiredInputBits: Partial<Record<keyof Fields, number>> = {
+  inputWeight: 1,
+  cost: 2,
+  sellableWeight: 4,
+};
+
 type Props = {
   startsWithExample: boolean;
   onRequestAccount: () => void;
@@ -64,6 +70,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
   const [fields, setFields] = useState<Fields>(() => (startsWithExample ? EXAMPLE_FIELDS : EMPTY));
   const [isExample, setIsExample] = useState(startsWithExample);
   const [touched, setTouched] = useState(startsWithExample);
+  const [ownInputs, setOwnInputs] = useState(0);
   const [restored, setRestored] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
   const id = useId();
@@ -100,7 +107,8 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
 
   useEffect(() => {
     if (result.valid && touched) trackFirstValidCalculation(isExample ? "exemplo" : "proprio");
-  }, [result.valid, touched, isExample]);
+    if (result.valid && ownInputs === 7) trackBlogCalculator("blog_own_calculation");
+  }, [result.valid, touched, isExample, ownInputs]);
 
   function update<K extends Exclude<keyof Fields, "costMode" | "conversion">>(key: K, value: Fields[K]) {
     setFields((f) => ({
@@ -109,6 +117,8 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
       conversion: key === "cost" || key === "inputWeight" ? undefined : f.conversion,
     }));
     setTouched(true);
+    const bit = requiredInputBits[key];
+    if (bit) setOwnInputs((previous) => previous | bit);
     setIsExample(false);
     setDraftSaved(false);
   }
@@ -145,6 +155,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
     clearDemoDraft();
     setFields(EMPTY);
     setTouched(false);
+    setOwnInputs(0);
     setIsExample(false);
     setRestored(false);
     setDraftSaved(false);
@@ -233,7 +244,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
           <Field
             id={`${id}-vendavel`}
             label="Peso vendável (kg)"
-            help="Soma de tudo que vai para o balcão depois de tirar osso sem valor, sebo, aparas e perdas."
+            help="Some tudo que vai para a venda, inclusive aparas destinadas à venda. Não inclua o descarte."
             value={fields.sellableWeight}
             onChange={(v) => update("sellableWeight", v)}
             placeholder="Ex: 80"
@@ -271,6 +282,7 @@ export default function DemoCalculator({ startsWithExample, onRequestAccount }: 
                 className="btn-ghost text-sm"
                 onClick={() => {
                   setFields(EXAMPLE_FIELDS);
+                  setOwnInputs(0);
                   setIsExample(true);
                   setTouched(true);
                   trackExampleOpened();

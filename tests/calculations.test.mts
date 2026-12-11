@@ -11,6 +11,8 @@ import {
 } from "../src/lib/calculations.ts";
 import { DEMO_EXAMPLE, demoTotalCost, switchDemoCostMode } from "../src/lib/demo.ts";
 
+import { blogArticleReferrer } from "../src/lib/tracking.ts";
+
 const close = (actual: number, expected: number, msg?: string) =>
   assert.ok(Math.abs(actual - expected) < 1e-9, msg ?? `${actual} != ${expected}`);
 
@@ -126,4 +128,12 @@ test("um lote digitado mantém R$ 560 pagos e R$ 22,40 por kg vendável", () => 
     sellableWeightKg: 25,
   });
   assert.equal(result.realCostPerSellableKg, 22.4);
+});
+
+test("atribui a visita à URL de um artigo no mesmo site, sem parâmetros", () => {
+  const origin = "https://lucrodacarne.com.br";
+  assert.equal(blogArticleReferrer(`${origin}/blog/planilha-de-desossa-para-acougue?x=1#modelo`, origin), "planilha-de-desossa-para-acougue");
+  assert.equal(blogArticleReferrer(`${origin}/blog`, origin), null);
+  assert.equal(blogArticleReferrer("https://exemplo.com/blog/planilha-de-desossa-para-acougue", origin), null);
+  assert.equal(blogArticleReferrer("", origin), null);
 });
